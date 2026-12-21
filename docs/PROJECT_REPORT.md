@@ -61,7 +61,7 @@ Portfolios are the primary hiring signal for design students and early-career cr
 
 The application was designed and built as a complete, production-style project. It uses a **React 18 + Vite** single-page frontend and a **Node.js + Express** REST API backed by SQLite through Node's built-in `node:sqlite` module (no native compilation and no external database service). Security is built in from the start: bcrypt password hashing, JWT sessions in an httpOnly cookie, role-based authorisation with ownership checks on every resource, Zod validation on every input, Helmet with a strict Content Security Policy, rate limiting and magic-byte verification of uploaded cover images.
 
-The delivered system implements **14 API route groups, 10 user-facing screens/modules, 5 relational tables and 8 generated case studies** with realistic seed data. All **7 automated API test groups pass**, the production bundle builds without errors (317 kB JavaScript / 78 kB CSS before gzip), and every screen was exercised in a browser against the running production build with screenshots captured for this report. The only unfinished item is a public deployment URL, which requires the project owner's hosting account credentials; a `Dockerfile` and a `render.yaml` blueprint are included so deployment is a single step.
+The delivered system implements **14 API route groups, 10 user-facing screens/modules, 5 relational tables and 8 generated case studies** with realistic seed data. All **7 automated API test groups pass**, the production bundle builds without errors (317 kB JavaScript / 78 kB CSS before gzip), and every screen was exercised in a browser against the running production build with screenshots captured for this report. The project is publicly deployed on Vercel at **https://unified-mentor-portfolio-review.vercel.app**, with source on GitHub at **https://github.com/suzaldigital-dev/unified-mentor-portfolio-review**; the live URL was verified end-to-end (health, seeded discovery, auth, role dashboards and uploads).
 
 ---
 
@@ -549,7 +549,7 @@ Default Project/
 │  ├─ PROJECT_REPORT.md          This report
 │  ├─ PROJECT_REPORT.docx / .pdf Word/PDF versions generated from this report
 │  └─ screenshots/               14 PNG captures of the running app
-├─ Dockerfile / .dockerignore    Single-service container image
+├─ deploy/Dockerfile / .dockerignore    Single-service container image
 ├─ render.yaml                   Render blueprint (Node service + 1 GB disk)
 ├─ package.json                  Root scripts: dev, build, start, seed, test, install:all
 └─ README.md
@@ -826,12 +826,39 @@ On first start Express creates `server/data/app.db`, applies the schema and seed
 
 A template lives at `server/.env.example`.
 
-### 9.4 Docker
+### 9.4 Vercel deployment (live)
 
-`Dockerfile` uses a multi-stage build: Node 22 slim installs dependencies, builds the Vite client, then copies only the server runtime, production `node_modules` and `client/dist` into a runtime image. It exposes port 5000, declares `/data` as a volume, runs as the non-root `node` user and includes a `HEALTHCHECK` against `/api/health`.
+The project is publicly deployed on Vercel:
+
+- **Live URL:** https://unified-mentor-portfolio-review.vercel.app
+- **GitHub repository:** https://github.com/suzaldigital-dev/unified-mentor-portfolio-review
+- **Production deployment ID:** `dpl_3cPmmByqbQYamSTSigdCG1BnCAtn` (status `READY`)
+
+Vercel runs the application as a single serverless Node function located at `api/index.js`. `vercel.json` sets `installCommand` to `npm run install:all`, `buildCommand` to `npm run build`, `outputDirectory` to `client/dist` and includes `server/src/**` in the function bundle. Rewrites send `/api/*` and `/uploads/*` to the function and all other paths to the built SPA (`/index.html`), so client-side routes such as `/login`, `/mentors` and `/portfolio/u/1` resolve correctly on direct navigation.
+
+On a cold start the function opens a SQLite database using the built-in `node:sqlite` module and calls `seedDatabase()` to create the schema, seed demo users/projects/requests/feedback and generate the SVG covers. Because Vercel's filesystem is read-only except for `/tmp`, `server/src/config.js` and `server/src/db.js` automatically use `/tmp/unified-mentor/app.db` and `/tmp/unified-mentor/uploads` when the `VERCEL` environment variable is present. `JWT_SECRET` is configured as a Production environment variable in the Vercel project.
+
+**Post-deployment verification (live URL):**
+
+| Check | Result |
+| --- | --- |
+| `GET /` | `200` HTML — SPA loads with title “Unified Mentor — Portfolio Review & Creative Mentorship” |
+| `GET /api/health` | `200` `{"ok":true,"service":"portfolio-review-api"}` |
+| `GET /api/public/discover` | `200` seeded JSON (~9.5 KB) |
+| `GET /login`, `/mentors`, `/portfolio/u/1` | `200` SPA HTML (rewrites working) |
+| `GET /uploads/seed/meditrack.svg` | `200` `image/svg+xml` |
+| Designer login → `/api/auth/me`, `/api/requests`, `/api/portfolio/mine`, `/api/feedback` | `200` with seeded data |
+| Admin login → `/api/admin/stats` | `200` with live KPIs |
+| Browser sign-in through demo button → `/dashboard` | Redirects and renders dashboard |
+
+**Important limitation:** on Vercel the SQLite database and uploaded covers are ephemeral (stored in `/tmp`). Demo data automatically reseeds after a cold start, but content created by users during a session may reset. For durable persistence, the bundled Render blueprint or the Docker image with a persistent volume should be used.
+
+### 9.5 Docker
+
+`deploy/Dockerfile` (moved into `deploy/` so Vercel does not auto-detect a container project) uses a multi-stage build: Node 22 slim installs dependencies, builds the Vite client, then copies only the server runtime, production `node_modules` and `client/dist` into a runtime image. It exposes port 5000, declares `/data` as a volume, runs as the non-root `node` user and includes a `HEALTHCHECK` against `/api/health`.
 
 ```bash
-docker build -t unified-mentor .
+docker build -f deploy/Dockerfile -t unified-mentor .
 docker run -d -p 5000:5000 \
   -e NODE_ENV=production \
   -e JWT_SECRET="$(openssl rand -hex 32)" \
@@ -839,7 +866,7 @@ docker run -d -p 5000:5000 \
   --name unified-mentor unified-mentor
 ```
 
-### 9.5 Render blueprint
+### 9.6 Render blueprint
 
 `render.yaml` defines one Node web service:
 
@@ -852,13 +879,15 @@ docker run -d -p 5000:5000 \
 
 **Deployment steps:** push the project to GitHub → Render dashboard → New → Blueprint → select the repository → apply. Render terminates TLS, so Secure cookies work automatically (`trust proxy` is enabled in production).
 
-### 9.6 Deployment status
+### 9.7 Deployment status
 
 | Item | Status |
 | --- | --- |
 | Runs locally as a single production service | Complete — `http://localhost:5000` (`/api/health` → `ok: true`) |
-| Container and Render configuration | Complete — `Dockerfile`, `.dockerignore`, `render.yaml`, `.env.example` |
-| Public live URL | **Pending** — requires the owner's hosting account/token, which was not available in the workspace |
+| Vercel serverless configuration | Complete — `api/index.js`, `vercel.json`, `.vercelignore`, `/tmp` storage fallbacks |
+| Public live URL | **Complete** — https://unified-mentor-portfolio-review.vercel.app (verified end-to-end) |
+| GitHub repository | **Complete** — pushed to `suzaldigital-dev/unified-mentor-portfolio-review` (`main`) |
+| Container and Render configuration | Complete — `deploy/Dockerfile`, `.dockerignore`, `render.yaml`, `.env.example` |
 
 ---
 
@@ -883,7 +912,7 @@ docker run -d -p 5000:5000 \
 
 ### 11.1 Current limitations
 
-1. **No public URL yet:** the app is verified locally only because deployment needs the owner's hosting credentials; configs are ready.
+1. **Ephemeral storage on Vercel:** the live serverless deployment stores SQLite and uploads in `/tmp`, so demo data reseeds automatically on cold starts but user-created changes may reset. For durable persistence, deploy with the Render blueprint or Docker image plus a persistent disk.
 2. **No email or push notifications:** status changes and feedback readiness are visible in-app on dashboards but users are not emailed.
 3. **SQLite on a single instance:** ideal for a demo and small deployments with one persistent disk; it is not a shared multi-instance database.
 4. **No real-time features:** messaging and live sessions are outside the internship scope.
@@ -915,7 +944,7 @@ docker run -d -p 5000:5000 \
 
 The project delivers a complete, working Portfolio Review & Creative Mentorship Platform that fulfils the Unified Mentor brief end to end. Designers can present real case-study portfolios, discover mentors, send focused review requests, receive structured and actionable feedback, rate its quality and follow up after revisions. Mentors get an organised review desk, and administrators get the visibility and moderation tools needed to keep the platform trustworthy.
 
-From an engineering perspective, the system meets its objectives: secure authentication and role-based authorisation, strict server-side validation, safe file uploads, transactional data integrity, responsive and accessible custom UI, realistic seeded content, documentation and a passing automated test suite. Verification was not limited to compilation — the production build was run as a single service and every screen was exercised in a browser with captured screenshots, and 7 automated test groups covering all critical paths pass. The remaining step, publishing a public URL, is a deployment action that requires the owner's hosting account; the included Dockerfile and Render blueprint reduce that to a few clicks or commands.
+From an engineering perspective, the system meets its objectives: secure authentication and role-based authorisation, strict server-side validation, safe file uploads, transactional data integrity, responsive and accessible custom UI, realistic seeded content, documentation and a passing automated test suite. Verification was not limited to compilation — the production build was run as a single service and every screen was exercised in a browser with captured screenshots, and 7 automated test groups covering all critical paths pass. The public deployment is live on Vercel at https://unified-mentor-portfolio-review.vercel.app and the source is published on GitHub, completing the full delivery cycle from requirements through production hosting.
 
 ---
 
@@ -1005,4 +1034,4 @@ On Windows PowerShell, use `npm.cmd` if the `npm` shim is blocked; the app is cu
 | Tested before submission | Met — 7/7 API test groups + browser walkthrough |
 | PRD document | Met — `docs/PRD.md` |
 | Detailed project report | Met — this document |
-| Live deployed link | Pending host credentials; Dockerfile + `render.yaml` ready |
+| Live deployed link | Complete — https://unified-mentor-portfolio-review.vercel.app |
