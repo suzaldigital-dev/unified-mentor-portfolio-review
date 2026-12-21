@@ -4,15 +4,24 @@
   "framework": null,
   "installCommand": "npm run install:all",
   "buildCommand": "npm run build",
+  "outputDirectory": "client/dist",
   "functions": {
     "api/index.js": {
-      "includeFiles": "{server/src/**,client/dist/**}"
+      "includeFiles": "server/src/**"
     }
   },
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/api/(.*)",
       "destination": "/api"
+    },
+    {
+      "source": "/uploads/(.*)",
+      "destination": "/api"
+    },
+    {
+      "source": "/((?!api/|uploads/|assets/).*)",
+      "destination": "/index.html"
     }
   ]
 }

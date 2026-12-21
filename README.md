@@ -4,6 +4,11 @@ A full-stack internship project for **Unified Mentor**: designers and architects
 
 Built with **React 18 + Vite + React Router** on the front end and **Node.js + Express + built-in `node:sqlite`** on the back end. No native compilation or external database is required.
 
+> **Live demo:** https://unified-mentor-portfolio-review.vercel.app
+> **Source:** https://github.com/suzaldigital-dev/unified-mentor-portfolio-review
+>
+> Sign in with the one-click demo buttons on `/login` (e.g. designer `ananya@unifiedmentor.demo` / `Password123!`, mentor `kavya@unifiedmentor.demo` / `Password123!`, admin `admin@unifiedmentor.demo` / `Admin@12345`).
+
 ## Quick start
 
 > Requires **Node.js 22.5+** (uses the built-in `node:sqlite` module).
@@ -84,7 +89,9 @@ All demo passwords follow the pattern shown. Use the one-click demo buttons on t
 │  │  └─ services/          Mentor directory querying & stats
 │  └─ tests/api.test.js     End-to-end API tests (node:test + supertest)
 ├─ docs/PRD.md              Product requirements document
-├─ Dockerfile / render.yaml Deployment options
+├─ api/index.js             Vercel serverless entry (cold-start seed + Express app)
+├─ vercel.json              Vercel build/rewrite configuration
+├─ deploy/Dockerfile        Container image for VPS / Render
 └─ package.json             Root scripts (dev, build, start, seed, test)
 ```
 
@@ -154,6 +161,17 @@ See `server/.env.example`.
 
 The app is designed as a **single Node service** that serves both `/api` and the built React SPA (`client/dist`).
 
+### Vercel (live deployment)
+
+The repository is deployed at **https://unified-mentor-portfolio-review.vercel.app** using the serverless entry `api/index.js` and `vercel.json`:
+
+- `installCommand`: `npm run install:all`, `buildCommand`: `npm run build`, output `client/dist`
+- `api/index.js` seeds the SQLite database on cold start and exports the Express app
+- All `/api/*` and `/uploads/*` requests are rewritten to the function; everything else serves the SPA
+- `JWT_SECRET` is configured in the Vercel project (Production)
+
+To deploy your own copy: import the GitHub repo in Vercel (framework preset: **Other**), add `JWT_SECRET` (32+ random chars), and deploy. On Vercel the serverless filesystem is read-only except `/tmp`, so the SQLite database and uploaded covers are stored in `/tmp/unified-mentor/` and are **ephemeral** — demo data automatically reseeds on cold start, but user-created changes may reset. For durable persistence use Render or Docker with a persistent disk (below).
+
 ### Render (blueprint)
 
 1. Push this repository to GitHub.
@@ -164,7 +182,7 @@ The app is designed as a **single Node service** that serves both `/api` and the
 ### Docker (any VPS / container host)
 
 ```bash
-docker build -t unified-mentor .
+docker build -f deploy/Dockerfile -t unified-mentor .
 docker run -d -p 5000:5000 \
   -e NODE_ENV=production \
   -e JWT_SECRET="$(openssl rand -hex 32)" \
@@ -174,7 +192,7 @@ docker run -d -p 5000:5000 \
 
 Then open `http://localhost:5000` (or put a TLS-terminating reverse proxy in front for production).
 
-> A live public URL could not be created from this workspace because it requires the owner's hosting account/token. The app is fully runnable locally now, and the configs above make deployment a few clicks/commands.
+> The `Dockerfile` lives in `deploy/` so Vercel (which auto-detects Dockerfiles) does not build the project as a container instead of the serverless function.
 
 ## Design notes
 
