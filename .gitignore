@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.env
+.env.local
+server/data/
+server/uploads/*.png
+server/uploads/*.jpg
+server/uploads/*.jpeg
+server/uploads/*.webp
+server/uploads/*.gif
+server/uploads/seed/
+*.log
+.vercel
+.DS_Store
