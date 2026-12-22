@@ -722,7 +722,7 @@ After these changes the client was rebuilt and the suite rerun: 7/7 passing (lat
 
 ## 8. Results and screenshots
 
-All screenshots below were captured from the running production build at `http://localhost:5000` on 21 December 2026 at a 1136×838 viewport, and are stored in `docs/screenshots/`.
+All screenshots below were captured from the running production build at `http://localhost:5000` on 22 December 2026 at a 1136×838 viewport (Studio OS dark theme, post access-control update), and are stored in `docs/screenshots/`.
 
 ### Fig. 8.1 — Landing page (public)
 
@@ -742,17 +742,17 @@ Search, expertise, availability and sort controls above verified mentor cards.
 
 ![Mentor directory public](screenshots/03-mentors.png)
 
-### Fig. 8.4 — Public designer portfolio
+### Fig. 8.4 — Public student portfolio
 
-Dark editorial hero with skills, external links, share button and review statistics.
+Studio OS dark hero with skills, external links, share button and review statistics.
 
 ![Public portfolio](screenshots/04-public-portfolio.png)
 
-### Fig. 8.5 — Designer dashboard
+### Fig. 8.5 — Student dashboard
 
-Personalised greeting, primary actions and live stats for projects, active reviews, feedback and average mentor score.
+Personalised greeting and stat cards, scrolled to the **Alerts from your mentors** panel with unread count, Needs enhancement / Project selected badges, sender and mark-read controls.
 
-![Designer dashboard](screenshots/05-designer-dashboard.png)
+![Student dashboard](screenshots/05-designer-dashboard.png)
 
 ### Fig. 8.6 — Portfolio manager
 
@@ -760,9 +760,9 @@ Shareable link, public preview, profile strip and managed project grid.
 
 ![Portfolio manager](screenshots/06-portfolio-manager.png)
 
-### Fig. 8.7 — Mentor directory (signed in as designer)
+### Fig. 8.7 — Mentor directory (signed in as student)
 
-The same public directory with request actions available for the signed-in designer.
+The same public directory with request actions available for the signed-in student.
 
 ![Mentor directory signed in](screenshots/07-mentor-directory.png)
 
@@ -774,7 +774,7 @@ Status tabs with counts, follow-up badge, attached project thumbnails and contex
 
 ### Fig. 8.9 — Feedback received
 
-Feedback cards with mentor score, next steps excerpt and the designer's quality rating.
+Feedback cards with mentor score, next steps excerpt and the student's quality rating.
 
 ![Feedback received](screenshots/09-feedback-designer.png)
 
@@ -790,9 +790,9 @@ KPI cards, request status and category breakdowns, top mentors and recent activi
 
 ![Admin overview](screenshots/11-admin-overview.png)
 
-### Fig. 8.12 — Admin users & mentors
+### Fig. 8.12 — Admin People & roles directory
 
-Searchable account table with role/status badges, activity counts and moderation controls.
+Role summary cards (all accounts, admins, mentors, students), search and filters above the searchable account table with Student/Mentor/Admin badges, activity counts (including alerts) and admin-only promotion/demotion, alert and moderation controls.
 
 ![Admin users](screenshots/12-admin-users.png)
 
@@ -839,6 +839,8 @@ On first start Express creates `server/data/app.db`, applies the schema and seed
 | `UPLOADS_DIR` | `server/uploads` | Use a persistent disk in production, e.g., `/data/uploads` |
 | `CLIENT_ORIGIN` | `http://localhost:5173` | Allowed dev client origin when frontend is served separately |
 | `COOKIE_SECURE` | auto (`true` in production) | Set `false` only when testing production mode over plain HTTP on localhost |
+| `ADMIN_EMAIL` | `admin@unifiedmentor.demo` | Seed email for the first admin account; used only when seeding an empty database |
+| `ADMIN_PASSWORD` | `Admin@12345` | Seed password for the first admin account; override before first seed in real deployments |
 
 A template lives at `server/.env.example`.
 
