@@ -181,6 +181,7 @@ export default function Login() {
                   <h2>Create your student account</h2>
                   <p>Join as a student to showcase your work, request mentor reviews and track your progress. Mentor and admin roles are assigned by the platform admin.</p>
                 </div>
+                <p className="auth-hint">Just your name, email and a password are required. You can add the rest to your profile any time.</p>
                 <ErrorNote>{generalError}</ErrorNote>
 
                 <div className="form-row">
@@ -193,7 +194,7 @@ export default function Login() {
                 </div>
 
                 <div className="form-row">
-                  <Field label="Password" htmlFor="reg-password" error={errors.password} hint="8+ characters with upper, lower and a number." required>
+                  <Field label="Password" htmlFor="reg-password" error={errors.password} hint="At least 8 characters." required>
                     <div className="input-with-btn">
                       <input id="reg-password" name="new-password" type={showPw ? 'text' : 'password'} autoComplete="new-password" placeholder="Create a strong password" value={regForm.password} onChange={(e) => setReg('password', e.target.value)} />
                       <button type="button" className="input-btn" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? 'Hide password' : 'Show password'}>
@@ -201,7 +202,7 @@ export default function Login() {
                       </button>
                     </div>
                   </Field>
-                  <Field label="Primary domain" htmlFor="reg-domain" error={errors.domain} required>
+                  <Field label="Primary domain" htmlFor="reg-domain" error={errors.domain} hint="Optional.">
                     <select id="reg-domain" value={regForm.domain} onChange={(e) => setReg('domain', e.target.value)}>
                       <option value="">Select your domain</option>
                       {DOMAINS.map((d) => (
@@ -212,7 +213,7 @@ export default function Login() {
                 </div>
 
                 <div className="form-row">
-                  <Field label="Headline / current role" htmlFor="reg-title" error={errors.title} required>
+                  <Field label="Headline / current role" htmlFor="reg-title" error={errors.title} hint="Optional.">
                     <input id="reg-title" placeholder="Product Designer · Fintech" value={regForm.title} onChange={(e) => setReg('title', e.target.value)} />
                   </Field>
                   <Field label="Location" htmlFor="reg-location" error={errors.location}>

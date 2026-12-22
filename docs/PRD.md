@@ -101,7 +101,7 @@ The platform centralises that loop in one place: designers publish a real case-s
 
 ### 6.2 Login / Register (`/login`)
 - Tabbed sign-in and create-account forms. **No demo accounts or quick-fill buttons are shown**, and sign-in never succeeds without valid credentials.
-- Student sign-up fields: name, email, password, domain, title, location, skills, experience, portfolio URL, bio — there is **no role selector**.
+- Student sign-up fields: name, email and password are required; domain, title, location, skills, experience, portfolio URL and bio are optional — there is **no role selector**.
 - **Validation:** required fields, email format, strong password, domain, title (≥2 chars); server field errors shown inline. Any injected `role` or mentor-only field is ignored server-side and the account is always stored as a student.
 - **Acceptance:** successful login redirects to role home (`/admin` for admin, `/dashboard` otherwise) or a safe `next` path; duplicate emails rejected; role escalation via the registration payload is impossible.
 

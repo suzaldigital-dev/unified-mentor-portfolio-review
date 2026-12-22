@@ -82,15 +82,32 @@ test('registration validates fields, creates an account and rejects duplicates',
   assert.equal(weak.status, 422);
   assert.ok(weak.body.fields.password);
 
-  const missingDomain = await request(app).post('/api/auth/register').send({
-    role: 'designer',
-    name: 'Test Designer',
-    email: 'new.designer@example.com',
-    password: 'StrongPass1',
-    title: 'UI/UX Designer',
+  // Only name, email and password are required at sign-up. The other profile
+  // fields are optional, so a minimal registration must succeed (no 422).
+  const minimalAgent = request.agent(app);
+  const minimal = await minimalAgent.post('/api/auth/register').send({
+    name: 'Minimal Student',
+    email: 'minimal.student@example.com',
+    password: 'password123',
   });
-  assert.equal(missingDomain.status, 422);
-  assert.ok(missingDomain.body.fields.domain);
+  assert.equal(minimal.status, 201);
+  assert.equal(minimal.body.user.role, 'designer');
+  assert.equal(minimal.body.user.title, 'Design Student');
+  assert.equal(minimal.body.user.domain, '');
+
+  // Explicit nulls for optional profile fields are tolerated as well.
+  const nulls = await request(app).post('/api/auth/register').send({
+    name: 'Null Fields',
+    email: 'null.fields@example.com',
+    password: 'anotherpass1',
+    title: null,
+    domain: null,
+    skills: null,
+    portfolioUrl: null,
+    experienceYears: null,
+  });
+  assert.equal(nulls.status, 201);
+  assert.equal(nulls.body.user.role, 'designer');
 
   const agent = request.agent(app);
   const created = await agent.post('/api/auth/register').send({
@@ -154,7 +171,8 @@ test('registration is student-only and cannot be escalated by role injection', a
   assert.equal(me.status, 200);
   assert.equal(me.body.user.role, 'designer');
 
-  // Role "mentor" is not accepted either: a mentor-shaped payload without a student domain fails validation.
+  // Role "mentor" is not accepted either: a mentor-shaped payload is stored as an
+  // ordinary student and its mentor-only fields are discarded.
   const mentorAttempt = await request(app).post('/api/auth/register').send({
     role: 'mentor',
     name: 'Want To Mentor',
@@ -162,10 +180,13 @@ test('registration is student-only and cannot be escalated by role injection', a
     password: 'StrongPass1',
     title: 'Design Director',
     expertise: 'UI/UX Design',
+    company: 'Self declared studio',
   });
-  assert.equal(mentorAttempt.status, 422);
-  assert.ok(mentorAttempt.body.fields.domain);
-  assert.equal(db.prepare('SELECT COUNT(*) AS c FROM users WHERE email = ?').get('want.mentor@example.com').c, 0);
+  assert.equal(mentorAttempt.status, 201);
+  assert.equal(mentorAttempt.body.user.role, 'designer');
+  assert.deepEqual(mentorAttempt.body.user.expertise, []);
+  assert.equal(mentorAttempt.body.user.company, '');
+  assert.equal(db.prepare('SELECT role FROM users WHERE email = ?').get('want.mentor@example.com').role, 'designer');
 });
 
 test('login and session checks reject bypass attempts', async () => {

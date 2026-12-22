@@ -14,43 +14,43 @@ const listInput = z
   .union([z.string().max(300), z.array(z.string().max(60)).max(16)])
   .transform((v) => joinList(v));
 
-const optionalUrl = z
-  .union([z.literal(''), z.string().trim().max(300).url('Enter a valid URL including https://')])
-  .optional();
+// Treat explicit nulls from API clients the same as omitted optional fields.
+const optionalText = (max) => z.preprocess((v) => (v === null ? undefined : v), z.string().trim().max(max).optional());
 
+const optionalUrl = z.preprocess(
+  (v) => (v === null ? undefined : v),
+  z.union([z.literal(''), z.string().trim().max(300).url('Enter a valid URL including https://')]).optional()
+);
+
+// Keep registration friction low: a password just needs 8+ characters. bcrypt still
+// protects it at rest, and strict character-class rules were rejecting ordinary
+// passphrases (a common cause of 422 errors for new users).
 const passwordSchema = z
   .string({ required_error: 'Password is required' })
   .min(8, 'Password must be at least 8 characters')
-  .max(72, 'Password is too long')
-  .regex(/[a-z]/, 'Password needs at least one lowercase letter')
-  .regex(/[A-Z]/, 'Password needs at least one uppercase letter')
-  .regex(/[0-9]/, 'Password needs at least one number');
+  .max(72, 'Password is too long');
 
 // Registration is student-only. The role is never accepted from the request body —
 // unknown fields (including any client-supplied `role`) are stripped by Zod and the
 // account is always created as a student (stored internally as `designer`).
-const registerSchema = z
-  .object({
-    name: z.string({ required_error: 'Name is required' }).trim().min(2, 'Name must be at least 2 characters').max(60, 'Name is too long'),
-    email: z.string({ required_error: 'Email is required' }).trim().toLowerCase().email('Enter a valid email address').max(120),
-    password: passwordSchema,
-    title: z.string().trim().max(80).optional(),
-    bio: z.string().trim().max(800).optional(),
-    location: z.string().trim().max(80).optional(),
-    domain: z.string().trim().max(40).optional(),
-    experienceYears: z.coerce.number().int().min(0, 'Experience cannot be negative').max(60, 'Experience looks too high').optional(),
-    skills: listInput.optional(),
-    portfolioUrl: optionalUrl,
-    linkedinUrl: optionalUrl,
-  })
-  .superRefine((data, ctx) => {
-    if (!data.title || data.title.length < 2) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['title'], message: 'Add a short headline, like “UI/UX Designer”.' });
-    }
-    if (!data.domain) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['domain'], message: 'Select your primary design domain.' });
-    }
-  });
+// Only name, email and password are required. Profile details (title, domain, etc.)
+// are optional at sign-up so registration never fails with avoidable 422 errors.
+const registerSchema = z.object({
+  name: z.string({ required_error: 'Name is required' }).trim().min(2, 'Name must be at least 2 characters').max(60, 'Name is too long'),
+  email: z.string({ required_error: 'Email is required' }).trim().toLowerCase().email('Enter a valid email address').max(120),
+  password: passwordSchema,
+  title: optionalText(80),
+  bio: optionalText(800),
+  location: optionalText(80),
+  domain: optionalText(40),
+  experienceYears: z.preprocess(
+    (v) => (v === null || v === '' ? undefined : v),
+    z.coerce.number().int().min(0, 'Experience cannot be negative').max(60, 'Experience looks too high').optional()
+  ),
+  skills: z.preprocess((v) => (v === null ? undefined : v), listInput.optional()),
+  portfolioUrl: optionalUrl,
+  linkedinUrl: optionalUrl,
+});
 
 const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email('Enter a valid email address'),
@@ -97,7 +97,7 @@ router.post(
         data.name,
         data.email,
         passwordHash,
-        data.title || '',
+        data.title || 'Design Student',
         data.bio || '',
         data.location || '',
         data.domain || '',

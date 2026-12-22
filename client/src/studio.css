@@ -1918,3 +1918,5 @@ a.mini-row-title:hover { color: var(--accent-dark); }
     scroll-behavior: auto !important;
   }
 }
+
+.auth-hint { margin: -4px 0 14px; font-size: 12.5px; line-height: 1.5; color: var(--muted); }

@@ -36,7 +36,7 @@ npm run seed -- --force
 
 ## Access control & seeded accounts
 
-- **Public registration creates students only.** The sign-up form has no role selector, and the API ignores any injected `role` or mentor-only field. The new account is always stored as a student.
+- **Public registration creates students only.** The sign-up form has no role selector, and the API ignores any injected `role` or mentor-only field. The new account is always stored as a student. Only name, email and password are required — title, domain, location and the other profile fields are optional so sign-up never fails with avoidable 422 validation errors.
 - **Only admins assign roles.** The admin panel lists every account with its role, lets the admin search all students, mentors and admins, and promote or demote any other account between student, mentor and admin. Admins cannot change their own role, the last admin cannot be demoted, and admin accounts cannot be suspended.
 - **Students see only their own data.** Requests, feedback, portfolio items and alerts are scoped to the signed-in student on the server.
 - **Mentors and admins review projects.** Mentors (for requests assigned to them) and admins can accept/decline requests, write feedback and send alerts to students — for example "Your project has been selected" or "Enhancement needed on your project".
@@ -135,7 +135,7 @@ Validation errors return `422 { error, fields: { field: message } }`; other erro
 
 ## Security & validation
 
-- Passwords hashed with **bcrypt** (cost 11); password policy enforced server-side (8–72 chars, upper, lower, number).
+- Passwords hashed with **bcrypt** (cost 11); password policy enforced server-side (8–72 characters, no forced character classes so ordinary passphrases work).
 - JWT in httpOnly cookie; `secure` + `sameSite` in production; suspended users are rejected on every request.
 - Role-based authorisation middleware on every sensitive route, plus ownership checks for portfolio items, requests and feedback.
 - **Zod** schemas validate every request body; field-level errors are surfaced inline in the UI.
