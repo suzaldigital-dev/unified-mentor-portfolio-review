@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
+import { SendAlertModal } from '../AlertModal.jsx';
 import { FOCUS_OPTIONS, STATUS_META } from '../constants.js';
 import {
   Avatar, Badge, Cover, EmptyState, ErrorNote, Field, Icon, Modal, PageLoader, Score, StatusBadge, cx, formatDate, timeAgo, useToast,
@@ -194,6 +195,7 @@ function RequestDetailModal({ requestId, onClose, onChanged, onFollowUp, onReque
   const [request, setRequest] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [alertOpen, setAlertOpen] = useState(false);
 
   const load = useCallback(() => {
     setError('');
@@ -238,6 +240,7 @@ function RequestDetailModal({ requestId, onClose, onChanged, onFollowUp, onReque
   }
 
   const isDesigner = user.role === 'designer';
+  const isReviewer = user.role === 'mentor' || user.role === 'admin';
   const other = isDesigner ? request.mentor : request.designer;
 
   const steps = [
@@ -328,17 +331,22 @@ function RequestDetailModal({ requestId, onClose, onChanged, onFollowUp, onReque
         <div className="detail-actions">
           <button type="button" className="btn btn-ghost" onClick={onClose}>Close</button>
 
-          {user.role === 'mentor' && request.status === 'pending' && (
+          {isReviewer && (
+            <button type="button" className="btn btn-secondary" onClick={() => setAlertOpen(true)}>
+              <Icon name="alert" size={15} /> Send alert
+            </button>
+          )}
+          {isReviewer && request.status === 'pending' && (
             <>
               <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => updateStatus('declined')}>Decline</button>
               <button type="button" className="btn btn-primary" disabled={busy} onClick={() => updateStatus('accepted')}><Icon name="check" size={15} /> Accept request</button>
             </>
           )}
-          {user.role === 'mentor' && request.status === 'accepted' && (
+          {isReviewer && request.status === 'accepted' && (
             <button type="button" className="btn btn-primary" onClick={() => navigate(`/feedback?write=${request.id}`)}><Icon name="message" size={15} /> Write feedback</button>
           )}
-          {user.role === 'mentor' && request.status === 'completed' && request.feedback && (
-            <button type="button" className="btn btn-secondary" onClick={() => navigate(`/feedback?view=${request.feedback.id}`)}>View your feedback</button>
+          {isReviewer && request.status === 'completed' && request.feedback && (
+            <button type="button" className="btn btn-secondary" onClick={() => navigate(`/feedback?view=${request.feedback.id}`)}>{isDesigner ? 'View feedback' : 'View your feedback'}</button>
           )}
 
           {isDesigner && ['pending', 'accepted'].includes(request.status) && (
@@ -355,6 +363,15 @@ function RequestDetailModal({ requestId, onClose, onChanged, onFollowUp, onReque
             </button>
           )}
         </div>
+
+        {alertOpen && (
+          <SendAlertModal
+            student={{ id: request.designer.id, name: request.designer.name }}
+            requestId={request.id}
+            initialType={request.status === 'accepted' ? 'enhancement' : 'selected'}
+            onClose={() => setAlertOpen(false)}
+          />
+        )}
       </div>
     </Modal>
   );
@@ -373,9 +390,11 @@ export default function Requests() {
   const [tab, setTab] = useState('all');
   const [newModal, setNewModal] = useState(null); // { initial, followUpRequest }
   const [busyId, setBusyId] = useState(null);
+  const [alertFor, setAlertFor] = useState(null);
 
   const isDesigner = user.role === 'designer';
   const isMentor = user.role === 'mentor';
+  const isReviewer = isMentor || user.role === 'admin';
 
   const loadRequests = useCallback(() => {
     return api('/requests')
@@ -474,12 +493,14 @@ export default function Requests() {
     <div className="container page-pad">
       <div className="page-head">
         <div>
-          <div className="eyebrow">{isMentor ? 'Mentor queue' : 'Review requests'}</div>
-          <h1>{isMentor ? 'Incoming review requests' : 'Your review requests'}</h1>
+          <div className="eyebrow">{isReviewer ? (isMentor ? 'Mentor queue' : 'Admin review oversight') : 'Review requests'}</div>
+          <h1>{isMentor ? 'Incoming review requests' : isDesigner ? 'Your review requests' : 'All student review requests'}</h1>
           <p className="page-sub">
             {isMentor
-              ? 'Read each brief, accept what fits your expertise and time, then share structured feedback.'
-              : 'Ask a mentor for feedback on specific projects. Track every request from sent to completed — and follow up after revisions.'}
+              ? 'Read each brief, accept what fits your expertise and time, then share structured feedback and send project alerts.'
+              : isDesigner
+                ? 'Ask a mentor for feedback on specific projects. Track every request from sent to completed — and follow up after revisions.'
+                : 'Review student projects, accept pending requests and send alerts about selections or enhancements.'}
           </p>
         </div>
         {isDesigner && (
@@ -502,12 +523,14 @@ export default function Requests() {
       {filtered.length === 0 ? (
         <EmptyState
           icon="inbox"
-          title={tab === 'all' ? (isMentor ? 'No review requests yet' : 'No review requests yet') : `No ${tab} requests`}
+          title={`No ${tab === 'all' ? '' : `${tab} `}review requests yet`}
           text={
             tab === 'all'
               ? isMentor
-                ? 'When designers send you a review request, it will appear here with its brief and attached projects.'
-                : 'Choose a mentor, attach one or two projects and ask for specific feedback. You can also start from the mentor directory.'
+                ? 'When students send you a review request, it will appear here with its brief and attached projects.'
+                : user.role === 'admin'
+                  ? 'When students request a portfolio review, every request appears here so you can accept it, review the project and send alerts.'
+                  : 'Choose a mentor, attach one or two projects and ask for specific feedback. You can also start from the mentor directory.'
               : 'Try another status tab to see the rest of your requests.'
           }
           action={
@@ -523,7 +546,7 @@ export default function Requests() {
         <div className="request-list">
           {filtered.map((r) => {
             const other = isDesigner ? r.mentor : r.designer;
-            const canQuickAccept = isMentor && r.status === 'pending';
+            const canQuickAccept = isReviewer && r.status === 'pending';
             return (
               <article key={r.id} className="request-card panel">
                 <div className="request-card-main">
@@ -559,6 +582,11 @@ export default function Requests() {
                 </div>
                 <div className="request-card-actions">
                   <button type="button" className="btn btn-ghost btn-sm" onClick={() => openView(r.id)}>View details</button>
+                  {isReviewer && (
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => setAlertFor(r)}>
+                      <Icon name="alert" size={14} /> Send alert
+                    </button>
+                  )}
                   {canQuickAccept && (
                     <>
                       <button type="button" className="btn btn-secondary btn-sm" disabled={busyId === r.id} onClick={() => quickStatus(r.id, 'declined')}>Decline</button>
@@ -567,10 +595,10 @@ export default function Requests() {
                       </button>
                     </>
                   )}
-                  {isMentor && r.status === 'accepted' && (
+                  {isReviewer && r.status === 'accepted' && (
                     <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate(`/feedback?write=${r.id}`)}><Icon name="message" size={14} /> Write feedback</button>
                   )}
-                  {((isMentor && r.status === 'completed') || (isDesigner && r.status === 'completed')) && r.feedback && (
+                  {r.status === 'completed' && r.feedback && (
                     <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate(`/feedback?view=${r.feedback.id}`)}>View feedback</button>
                   )}
                   {isDesigner && r.status === 'completed' && (
@@ -608,6 +636,15 @@ export default function Requests() {
           onChanged={loadRequests}
           onFollowUp={openFollowUp}
           onRequestAgain={openRequestAgain}
+        />
+      )}
+
+      {alertFor && (
+        <SendAlertModal
+          student={{ id: alertFor.designer.id, name: alertFor.designer.name }}
+          requestId={alertFor.id}
+          initialType={alertFor.status === 'accepted' ? 'enhancement' : 'selected'}
+          onClose={() => setAlertFor(null)}
         />
       )}
     </div>

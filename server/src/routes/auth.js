@@ -26,11 +26,11 @@ const passwordSchema = z
   .regex(/[A-Z]/, 'Password needs at least one uppercase letter')
   .regex(/[0-9]/, 'Password needs at least one number');
 
+// Registration is student-only. The role is never accepted from the request body —
+// unknown fields (including any client-supplied `role`) are stripped by Zod and the
+// account is always created as a student (stored internally as `designer`).
 const registerSchema = z
   .object({
-    role: z.enum(['designer', 'mentor'], {
-      errorMap: () => ({ message: 'Choose whether you are joining as a designer or a mentor.' }),
-    }),
     name: z.string({ required_error: 'Name is required' }).trim().min(2, 'Name must be at least 2 characters').max(60, 'Name is too long'),
     email: z.string({ required_error: 'Email is required' }).trim().toLowerCase().email('Enter a valid email address').max(120),
     password: passwordSchema,
@@ -40,21 +40,15 @@ const registerSchema = z
     domain: z.string().trim().max(40).optional(),
     experienceYears: z.coerce.number().int().min(0, 'Experience cannot be negative').max(60, 'Experience looks too high').optional(),
     skills: listInput.optional(),
-    expertise: listInput.optional(),
-    company: z.string().trim().max(80).optional(),
-    availability: z.enum(['open', 'limited', 'closed']).optional(),
     portfolioUrl: optionalUrl,
     linkedinUrl: optionalUrl,
   })
   .superRefine((data, ctx) => {
     if (!data.title || data.title.length < 2) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['title'], message: 'Add a short headline, e.g. “UI/UX Designer”.' });
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['title'], message: 'Add a short headline, like “UI/UX Designer”.' });
     }
-    if (data.role === 'designer' && !data.domain) {
+    if (!data.domain) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['domain'], message: 'Select your primary design domain.' });
-    }
-    if (data.role === 'mentor' && !data.expertise) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['expertise'], message: 'Pick at least one area of expertise.' });
     }
   });
 
@@ -92,29 +86,23 @@ router.post(
     }
 
     const passwordHash = await bcrypt.hash(data.password, 11);
-    const isMentor = data.role === 'mentor';
 
     const info = db
       .prepare(
         `INSERT INTO users
           (name, email, password_hash, role, title, bio, location, domain, experience_years, skills, expertise, company, availability, response_time, portfolio_url, linkedin_url)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+         VALUES (?, ?, ?, 'designer', ?, ?, ?, ?, ?, ?, '', '', 'open', '', ?, ?)`
       )
       .run(
         data.name,
         data.email,
         passwordHash,
-        data.role,
         data.title || '',
         data.bio || '',
         data.location || '',
-        isMentor ? '' : data.domain || '',
+        data.domain || '',
         data.experienceYears || 0,
         data.skills || '',
-        isMentor ? data.expertise || '' : '',
-        isMentor ? data.company || '' : '',
-        isMentor ? data.availability || 'open' : 'open',
-        isMentor ? 'Within 3 days' : '',
         data.portfolioUrl || '',
         data.linkedinUrl || ''
       );

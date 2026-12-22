@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../api.js';
+import { useAuth } from '../auth.jsx';
+import { SendAlertModal } from '../AlertModal.jsx';
 import { CATEGORIES } from '../constants.js';
 import {
   Avatar, Badge, Cover, EmptyState, ErrorNote, Field, Icon, Modal, PageLoader, Score, Stars, cx, formatDate, timeAgo, useToast,
@@ -7,10 +9,17 @@ import {
 
 const TABS = [
   { key: 'overview', label: 'Overview', icon: 'chart' },
-  { key: 'users', label: 'Users & mentors', icon: 'users' },
+  { key: 'users', label: 'People & roles', icon: 'users' },
   { key: 'portfolios', label: 'Portfolio content', icon: 'folder' },
   { key: 'feedback', label: 'Feedback quality', icon: 'message' },
 ];
+
+const ROLE_META = {
+  designer: { label: 'Student', tone: 'coral' },
+  mentor: { label: 'Mentor', tone: 'sage' },
+  admin: { label: 'Admin', tone: 'ink' },
+};
+const roleLabel = (role) => ROLE_META[role]?.label || role;
 
 const STATUS_BARS = [
   { key: 'completed', label: 'Completed', color: '#2E8B62' },
@@ -48,7 +57,7 @@ function Overview({ onGoUsers }) {
       <div className="stat-grid six">
         <div className="stat-card">
           <span className="stat-icon coral"><Icon name="users" size={20} /></span>
-          <div><strong>{stats.designers}</strong><span>Registered designers</span><small>{stats.activeDesigners} active</small></div>
+          <div><strong>{stats.designers}</strong><span>Student accounts</span><small>{stats.activeDesigners} active · {stats.admins} admin{stats.admins === 1 ? '' : 's'}</small></div>
         </div>
         <div className="stat-card">
           <span className="stat-icon sage"><Icon name="shield" size={20} /></span>
@@ -60,7 +69,7 @@ function Overview({ onGoUsers }) {
         </div>
         <div className="stat-card">
           <span className="stat-icon ink"><Icon name="check" size={20} /></span>
-          <div><strong>{stats.reviewsCompleted}</strong><span>Portfolio reviews completed</span><small>{stats.reviewsRated} rated by designers</small></div>
+          <div><strong>{stats.reviewsCompleted}</strong><span>Portfolio reviews completed</span><small>{stats.reviewsRated} rated by students</small></div>
         </div>
         <div className="stat-card">
           <span className="stat-icon gold"><Icon name="star" size={20} /></span>
@@ -72,7 +81,7 @@ function Overview({ onGoUsers }) {
         </div>
         <div className="stat-card">
           <span className="stat-icon violet"><Icon name="sparkle" size={20} /></span>
-          <div><strong>{stats.engagementRate}%</strong><span>Designer engagement rate</span><small>{stats.designersWithRequests} of {stats.activeDesigners} requested a review</small></div>
+          <div><strong>{stats.engagementRate}%</strong><span>Student engagement rate</span><small>{stats.designersWithRequests} of {stats.activeDesigners} requested a review</small></div>
         </div>
       </div>
 
@@ -102,7 +111,7 @@ function Overview({ onGoUsers }) {
           <div className="panel-head-row">
             <div>
               <h2>Portfolios by discipline</h2>
-              <p className="muted-sm">Where designers are focusing their work</p>
+              <p className="muted-sm">Where students are focusing their work</p>
             </div>
           </div>
           {categoryBreakdown.length === 0 ? (
@@ -176,6 +185,7 @@ function Overview({ onGoUsers }) {
 /* -------------------------------- Users -------------------------------- */
 function UsersPanel() {
   const toast = useToast();
+  const { user: currentUser } = useAuth();
   const [users, setUsers] = useState(null);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
@@ -183,6 +193,8 @@ function UsersPanel() {
   const [status, setStatus] = useState('all');
   const [busyId, setBusyId] = useState(null);
   const [confirmSuspend, setConfirmSuspend] = useState(null);
+  const [confirmRole, setConfirmRole] = useState(null);
+  const [alertTarget, setAlertTarget] = useState(null);
 
   const load = useCallback(() => {
     setError('');
@@ -195,6 +207,12 @@ function UsersPanel() {
     load();
   }, [load]);
 
+  const roleCounts = useMemo(() => {
+    const counts = { all: users?.length || 0, designer: 0, mentor: 0, admin: 0 };
+    for (const u of users || []) counts[u.role] = (counts[u.role] || 0) + 1;
+    return counts;
+  }, [users]);
+
   const filtered = useMemo(() => {
     if (!users) return [];
     const term = search.trim().toLowerCase();
@@ -203,7 +221,7 @@ function UsersPanel() {
       if (status === 'active' && !u.isActive) return false;
       if (status === 'suspended' && u.isActive) return false;
       if (status === 'unverified' && !(u.role === 'mentor' && !u.isVerified)) return false;
-      if (term && !`${u.name} ${u.email} ${u.title} ${u.company}`.toLowerCase().includes(term)) return false;
+      if (term && !`${u.name} ${u.email} ${u.title} ${u.company} ${roleLabel(u.role)}`.toLowerCase().includes(term)) return false;
       return true;
     });
   }, [users, search, role, status]);
@@ -227,21 +245,69 @@ function UsersPanel() {
     await patchUser(user, { isActive: false }, `${user.name}'s account has been suspended.`);
   };
 
+  const confirmRoleChange = async () => {
+    const change = confirmRole;
+    setConfirmRole(null);
+    if (!change) return;
+    const phrase = change.role === 'admin' ? 'an admin' : change.role === 'mentor' ? 'a mentor' : 'a student';
+    await patchUser(change.user, { role: change.role }, `${change.user.name} is now ${phrase}.`);
+  };
+
+  const roleButtons = (u) => {
+    if (u.id === currentUser.id) return null;
+    const targets =
+      u.role === 'designer'
+        ? [{ role: 'mentor', label: 'Make mentor' }, { role: 'admin', label: 'Make admin' }]
+        : u.role === 'mentor'
+          ? [{ role: 'admin', label: 'Make admin' }, { role: 'designer', label: 'Make student' }]
+          : [{ role: 'mentor', label: 'Make mentor' }, { role: 'designer', label: 'Make student' }];
+    return targets.map((t) => (
+      <button key={t.role} type="button" className="btn btn-ghost btn-xs" disabled={busyId === u.id} onClick={() => setConfirmRole({ user: u, role: t.role })}>
+        {t.label}
+      </button>
+    ));
+  };
+
   if (error) return <ErrorNote>{error}</ErrorNote>;
   if (!users) return <PageLoader label="Loading users…" />;
 
+  const summaryCards = [
+    { key: 'all', label: 'All accounts', value: roleCounts.all, icon: 'users', cls: 'violet' },
+    { key: 'admin', label: 'Admins', value: roleCounts.admin, icon: 'shield', cls: 'ink' },
+    { key: 'mentor', label: 'Mentors', value: roleCounts.mentor, icon: 'star', cls: 'sage' },
+    { key: 'designer', label: 'Students', value: roleCounts.designer, icon: 'folder', cls: 'coral' },
+  ];
+
   return (
     <div className="admin-panel">
+      <div className="role-summary-grid">
+        {summaryCards.map((c) => (
+          <button
+            key={c.key}
+            type="button"
+            className={cx('role-summary-card panel', role === c.key && 'active')}
+            onClick={() => setRole(c.key)}
+            aria-pressed={role === c.key}
+          >
+            <span className={cx('stat-icon', c.cls)}><Icon name={c.icon} size={19} /></span>
+            <span>
+              <strong>{c.value}</strong>
+              <small>{c.label}</small>
+            </span>
+          </button>
+        ))}
+      </div>
+
       <div className="filter-bar panel compact">
         <div className="search-input">
           <Icon name="search" size={18} />
-          <input type="search" placeholder="Search people by name, email, role…" aria-label="Search users" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input type="search" placeholder="Search all students, mentors and admins by name, email or role…" aria-label="Search all users" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <div className="filter-group">
           <label htmlFor="u-role">Role</label>
           <select id="u-role" value={role} onChange={(e) => setRole(e.target.value)}>
             <option value="all">All roles</option>
-            <option value="designer">Designers</option>
+            <option value="designer">Students</option>
             <option value="mentor">Mentors</option>
             <option value="admin">Admins</option>
           </select>
@@ -277,13 +343,13 @@ function UsersPanel() {
                   <div className="table-user">
                     <Avatar name={u.name} size={36} />
                     <div>
-                      <strong>{u.name}</strong>
+                      <strong>{u.name}{u.id === currentUser.id ? ' (you)' : ''}</strong>
                       <span>{u.email}</span>
                     </div>
                   </div>
                 </td>
                 <td>
-                  <Badge tone={u.role === 'mentor' ? 'sage' : u.role === 'admin' ? 'ink' : 'coral'}>{u.role === 'designer' ? 'Designer' : u.role === 'mentor' ? 'Mentor' : 'Admin'}</Badge>
+                  <Badge tone={ROLE_META[u.role]?.tone || 'neutral'}>{roleLabel(u.role)}</Badge>
                   {u.role === 'mentor' && u.isVerified && <span className="verified inline" title="Verified mentor"><Icon name="check" size={10} /></span>}
                 </td>
                 <td>
@@ -292,12 +358,14 @@ function UsersPanel() {
                 </td>
                 <td>
                   {u.role === 'designer' && (
-                    <span className="cell-sub">{u.stats.portfolios} projects · {u.stats.requests} requests · {u.stats.feedbackReceived} feedback</span>
+                    <span className="cell-sub">{u.stats.portfolios} projects · {u.stats.requests} requests · {u.stats.feedbackReceived} feedback · {u.stats.alertsReceived || 0} alerts</span>
                   )}
                   {u.role === 'mentor' && (
                     <span className="cell-sub">{u.stats.completedReviews} reviews · {u.stats.avgQuality ? `★ ${u.stats.avgQuality.toFixed(1)} quality` : 'no ratings'} · {u.stats.activeRequests} active</span>
                   )}
-                  {u.role === 'admin' && <span className="cell-sub">Platform administrator</span>}
+                  {u.role === 'admin' && (
+                    <span className="cell-sub">Platform administrator · {u.stats.alertsSent || 0} alerts sent</span>
+                  )}
                 </td>
                 <td>
                   <div className="status-cell">
@@ -306,10 +374,16 @@ function UsersPanel() {
                   </div>
                 </td>
                 <td className="ta-right">
-                  {u.role === 'admin' ? (
-                    <span className="muted-sm">Protected</span>
+                  {u.id === currentUser.id ? (
+                    <span className="muted-sm">That&apos;s you</span>
                   ) : (
-                    <div className="table-actions">
+                    <div className="table-actions role-actions">
+                      {u.role === 'designer' && (
+                        <button type="button" className="btn btn-secondary btn-xs" disabled={busyId === u.id} onClick={() => setAlertTarget(u)}>
+                          <Icon name="alert" size={13} /> Alert
+                        </button>
+                      )}
+                      {roleButtons(u)}
                       {u.role === 'mentor' && (
                         <button
                           type="button"
@@ -320,11 +394,11 @@ function UsersPanel() {
                           {u.isVerified ? 'Unverify' : 'Verify'}
                         </button>
                       )}
-                      {u.isActive ? (
+                      {u.role !== 'admin' && (u.isActive ? (
                         <button type="button" className="btn btn-ghost btn-xs danger-text" disabled={busyId === u.id} onClick={() => setConfirmSuspend(u)}>Suspend</button>
                       ) : (
                         <button type="button" className="btn btn-secondary btn-xs" disabled={busyId === u.id} onClick={() => patchUser(u, { isActive: true }, `${u.name}'s account has been reactivated.`)}>Reactivate</button>
-                      )}
+                      ))}
                     </div>
                   )}
                 </td>
@@ -353,6 +427,41 @@ function UsersPanel() {
           intact, and you can reactivate the account at any time.
         </p>
       </Modal>
+
+      <Modal
+        open={!!confirmRole}
+        onClose={() => setConfirmRole(null)}
+        title={confirmRole ? `Change role to ${roleLabel(confirmRole.role)}?` : 'Change role'}
+        eyebrow="Role & access"
+        size="sm"
+        footer={
+          <>
+            <button type="button" className="btn btn-ghost" onClick={() => setConfirmRole(null)}>Cancel</button>
+            <button type="button" className={cx('btn', confirmRole && confirmRole.role !== 'admin' && confirmRole.user.role === 'admin' ? 'btn-danger' : 'btn-primary')} onClick={confirmRoleChange}>
+              Yes, make {confirmRole ? roleLabel(confirmRole.role).toLowerCase() : ''}
+            </button>
+          </>
+        }
+      >
+        {confirmRole && (
+          <p>
+            <strong>{confirmRole.user.name}</strong> ({confirmRole.user.email}) will become{' '}
+            <strong>{confirmRole.role === 'admin' ? 'an admin' : confirmRole.role === 'mentor' ? 'a mentor' : 'a student'}</strong>.{' '}
+            {confirmRole.role === 'mentor' && 'Mentors can review student projects and send alerts to their students.'}
+            {confirmRole.role === 'admin' && 'Admins can manage all users, roles and platform content.'}
+            {confirmRole.role === 'designer' && 'Student accounts can only see and manage their own portfolio, requests, feedback and alerts.'}
+            {' '}The change takes effect immediately.
+          </p>
+        )}
+      </Modal>
+
+      {alertTarget && (
+        <SendAlertModal
+          student={{ id: alertTarget.id, name: alertTarget.name }}
+          onClose={() => setAlertTarget(null)}
+          onSent={() => load()}
+        />
+      )}
     </div>
   );
 }
@@ -439,7 +548,7 @@ function PortfoliosPanel() {
       <div className="filter-bar panel compact">
         <div className="search-input">
           <Icon name="search" size={18} />
-          <input type="search" placeholder="Search projects, disciplines or designers…" aria-label="Search portfolio projects" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input type="search" placeholder="Search projects, disciplines or students…" aria-label="Search portfolio projects" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <div className="filter-group">
           <label htmlFor="p-cat">Category</label>
@@ -461,7 +570,7 @@ function PortfoliosPanel() {
       </div>
 
       {filtered.length === 0 ? (
-        <EmptyState icon="folder" title="No portfolio projects match" text="Try clearing a filter or searching for a different designer." />
+        <EmptyState icon="folder" title="No portfolio projects match" text="Try clearing a filter or searching for a different student." />
       ) : (
         <div className="admin-portfolio-grid">
           {filtered.map((it) => (
@@ -518,10 +627,10 @@ function PortfoliosPanel() {
       >
         <form id="flag-form" onSubmit={submitFlag} className="form-stack">
           <p className="muted-sm">
-            Flagging immediately hides <strong>{flagging?.title}</strong> from public portfolios and notifies the designer via the flag note shown on their project.
+            Flagging immediately hides <strong>{flagging?.title}</strong> from public portfolios and notifies the student via the flag note shown on their project.
           </p>
-          <Field label="Reason for flagging" htmlFor="flag-reason" hint="Visible to the designer on their portfolio page.">
-            <textarea id="flag-reason" rows="3" value={flagReason} onChange={(e) => setFlagReason(e.target.value)} placeholder="Describe the concern: shared contact details, work that isn't the designer's own, misleading credits…" />
+          <Field label="Reason for flagging" htmlFor="flag-reason" hint="Visible to the student on their portfolio page.">
+            <textarea id="flag-reason" rows="3" value={flagReason} onChange={(e) => setFlagReason(e.target.value)} placeholder="Describe the concern: shared contact details, work that isn't the student's own, misleading credits…" />
           </Field>
         </form>
       </Modal>
@@ -635,7 +744,7 @@ function FeedbackPanel() {
                     <Score value={f.overallRating} />
                   </div>
                   <div>
-                    <span className="muted-sm">Designer rated quality</span>
+                    <span className="muted-sm">Student rated quality</span>
                     {f.qualityRating ? <Score value={f.qualityRating} /> : <Badge tone="muted">Not rated</Badge>}
                   </div>
                 </div>
@@ -689,7 +798,7 @@ function FeedbackPanel() {
         }
       >
         <p>
-          Hidden feedback disappears from the designer's feedback page and is excluded from platform quality averages. The record is kept and can be restored at any time.
+          Hidden feedback disappears from the student's feedback page and is excluded from platform quality averages. The record is kept and can be restored at any time.
         </p>
       </Modal>
     </div>
@@ -705,8 +814,8 @@ export default function Admin() {
       <div className="page-head">
         <div>
           <div className="eyebrow">Admin management panel</div>
-          <h1>Platform overview &amp; moderation</h1>
-          <p className="page-sub">Monitor KPIs, manage designers and mentors, keep portfolio content healthy and protect feedback quality.</p>
+          <h1>Platform overview &amp; access control</h1>
+          <p className="page-sub">See who is an admin, mentor or student, promote or demote roles, manage accounts, keep portfolio content healthy and protect feedback quality.</p>
         </div>
       </div>
 

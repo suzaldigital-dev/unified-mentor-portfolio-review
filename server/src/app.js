@@ -67,6 +67,7 @@ app.use('/api/public', require('./routes/public'));
 app.use('/api/portfolio', require('./routes/portfolio'));
 app.use('/api/requests', require('./routes/requests'));
 app.use('/api/feedback', require('./routes/feedback'));
+app.use('/api/alerts', require('./routes/alerts'));
 app.use('/api/admin', require('./routes/admin'));
 app.use('/api', notFoundApi);
 

@@ -14,9 +14,9 @@
 | Submitted to | Unified Mentor |
 | Technology stack | React 18, Vite, React Router, custom CSS · Node.js 22+, Express, `node:sqlite`, Zod, JWT, bcrypt, Multer |
 | Application version | 1.0.0 |
-| Report version | 1.0 |
-| Date of report | 21 December 2026 |
-| Current status | Feature-complete MVP — 7/7 automated API test groups passing, production build verified, live on Vercel at https://unified-mentor-portfolio-review.vercel.app |
+| Report version | 1.1 |
+| Date of report | 22 December 2026 |
+| Current status | Feature-complete MVP — 10/10 automated API test groups passing, production build verified, live on Vercel at https://unified-mentor-portfolio-review.vercel.app |
 
 ---
 
@@ -25,6 +25,7 @@
 | Version | Date | Change |
 | --- | --- | --- |
 | 1.0 | 21 December 2026 | First complete project report: requirements, design, implementation, testing results, screenshots, deployment notes |
+| 1.1 | 22 December 2026 | Access-control update: no demo accounts on login, student-only registration, admin role directory with promotion/demotion, student alerts inbox, admin review rights, expanded security tests |
 
 **Related documents**
 
@@ -32,7 +33,7 @@
 | --- | --- | --- |
 | Product Requirements Document | `docs/PRD.md` | Product goals, personas, detailed page requirements |
 | Developer README | `README.md` | Setup, API overview, security, testing, deployment |
-| Automated test suite | `server/tests/api.test.js` | End-to-end API verification (7 test groups) |
+| Automated test suite | `server/tests/api.test.js` | End-to-end API verification (10 test groups) |
 | Screenshot pack | `docs/screenshots/` | 14 browser captures of the running production build |
 
 ---
@@ -62,7 +63,7 @@ Portfolios are the primary hiring signal for design students and early-career cr
 
 The application was designed and built as a complete, production-style project. It uses a **React 18 + Vite** single-page frontend and a **Node.js + Express** REST API backed by SQLite through Node's built-in `node:sqlite` module (no native compilation and no external database service). Security is built in from the start: bcrypt password hashing, JWT sessions in an httpOnly cookie, role-based authorisation with ownership checks on every resource, Zod validation on every input, Helmet with a strict Content Security Policy, rate limiting and magic-byte verification of uploaded cover images.
 
-The delivered system implements **14 API route groups, 10 user-facing screens/modules, 5 relational tables and 8 generated case studies** with realistic seed data. All **7 automated API test groups pass**, the production bundle builds without errors (317 kB JavaScript / 78 kB CSS before gzip), and every screen was exercised in a browser against the running production build with screenshots captured for this report. The project is publicly deployed on Vercel at **https://unified-mentor-portfolio-review.vercel.app**, with source on GitHub at **https://github.com/suzaldigital-dev/unified-mentor-portfolio-review**; the live URL was verified end-to-end (health, seeded discovery, auth, role dashboards and uploads).
+The delivered system implements **15 API route groups, 10 user-facing screens/modules, 6 relational tables and 8 generated case studies** with realistic seed data. All **10 automated API test groups pass**, the production bundle builds without errors (~327 kB JavaScript / ~142 kB CSS before gzip), and every screen was exercised in a browser against the running production build. The project is publicly deployed on Vercel at **https://unified-mentor-portfolio-review.vercel.app**, with source on GitHub at **https://github.com/suzaldigital-dev/unified-mentor-portfolio-review**; the live URL was verified end-to-end (health, seeded discovery, auth, role dashboards and uploads).
 
 ---
 
@@ -100,7 +101,7 @@ A portfolio review is a **closed-loop process**: publish → ask → review → 
 
 ### 2.5 Scope
 
-**In scope (delivered):** public landing page with live statistics, registration and sign-in for designers and mentors, designer and mentor dashboards, portfolio management with cover uploads, public portfolio sharing, mentor directory, review request workflow with follow-ups, structured feedback with quality ratings, a four-tab admin panel, seeded demo data and local SVG artwork, automated API tests and deployment configuration.
+**In scope (delivered):** public landing page with live statistics; student-only self-registration (no role selector, no demo credentials on the login page); sign-in for students, mentors and admins; role-specific dashboards with an alerts inbox for students; portfolio management with cover uploads; public portfolio sharing; mentor directory; review request workflow with follow-ups; structured feedback from mentors and admins with quality ratings; mentor/admin alerts to students ("project selected", "needs enhancement", "general update"); and a four-tab admin panel with a searchable people directory showing admins, mentors and students where only the admin can promote or demote roles. It also includes seeded evaluation data and local SVG artwork, automated API tests and deployment configuration.
 
 **Out of scope (deliberate, documented as future work):** real-time chat, video calls, payments/subscriptions, email or push notifications, native mobile apps, organisation accounts, automated image annotation and a multi-region PostgreSQL deployment.
 
@@ -150,9 +151,9 @@ Priorities use MoSCoW: **M** = Must have, **S** = Should have.
 | ID | Requirement | Role | Priority | Status |
 | --- | --- | --- | --- | --- |
 | FR-01 | Visitors can view landing page with live platform stats, featured mentors and real portfolios | Visitor | M | Done |
-| FR-02 | Users can register as designer or mentor with role-specific required fields | Visitor | M | Done |
-| FR-03 | Users can sign in and sign out; session persists across reloads for 7 days | All | M | Done |
-| FR-04 | Users can update their own profile fields; designers cannot change role or email | All | M | Done |
+| FR-02 | Visitors can register as a student only (no role selector); injected roles/mentor fields are ignored | Visitor | M | Done |
+| FR-03 | Users can sign in and sign out; session persists across reloads for 7 days; no demo accounts or bypass on login | All | M | Done |
+| FR-04 | Users can update their own profile fields; nobody can change their own role, and email stays fixed | All | M | Done |
 | FR-05 | Designer can add, edit and delete portfolio projects with optional cover image | Designer | M | Done |
 | FR-06 | Designer can toggle each project public/private and copy a shareable portfolio link | Designer | M | Done |
 | FR-07 | Anyone can view a designer's public portfolio containing only public, non-flagged projects | Visitor | M | Done |
@@ -164,13 +165,16 @@ Priorities use MoSCoW: **M** = Must have, **S** = Should have.
 | FR-13 | Mentor can submit one structured feedback per accepted request; submission completes the request | Mentor | M | Done |
 | FR-14 | Designer can read feedback and rate its quality (1–5 + note), editable later | Designer | S | Done |
 | FR-15 | Designer can follow up on a completed review; follow-up always goes to the same mentor | Designer | S | Done |
-| FR-16 | Designer dashboard aggregates projects, active reviews, feedback and recommended mentors | Designer | S | Done |
+| FR-16 | Student dashboard aggregates own projects, active reviews, feedback, alerts and recommended mentors | Student | S | Done |
 | FR-17 | Mentor dashboard shows pending queue, ready-to-review items, completions and quality rating | Mentor | S | Done |
 | FR-18 | Admin sees platform KPIs, request/portfolio breakdowns, top mentors and recent activity | Admin | M | Done |
-| FR-19 | Admin can verify/unverify mentors and suspend/reactivate accounts | Admin | M | Done |
+| FR-19 | Admin can search all students/mentors/admins, promote or demote any other account between student, mentor and admin (self-change and last-admin blocked), verify/unverify mentors and suspend/reactivate accounts | Admin | M | Done |
 | FR-20 | Admin can flag/unflag projects with reason, hide/republish and delete projects | Admin | M | Done |
 | FR-21 | Admin can inspect feedback and hide/restore it; hidden feedback is invisible to regular users | Admin | S | Done |
 | FR-22 | Validation errors are shown inline per field; destructive actions require confirmation | All | M | Done |
+| FR-23 | Only mentors (assigned requests) and admins can accept/decline requests and submit feedback; students can never review projects | Mentor, Admin | M | Done |
+| FR-24 | Only mentors and admins can send students alerts (project selected / needs enhancement / general update); each student sees and marks read only their own alerts | Mentor, Admin | M | Done |
+| FR-25 | Students can only see their own requests, feedback, portfolio and alerts | Student | M | Done |
 
 ### 4.3 Non-functional requirements
 
@@ -308,9 +312,10 @@ Route modules are thin: middleware validates and authorises, route handlers run 
 | --- | --- | --- | --- |
 | Create request | Designer (`role === 'designer'`) | Mentor is active and not `closed`; 1–6 owned, non-flagged projects | New request with status `pending` |
 | Create follow-up | Designer who owns the original | Original request is `completed`; sent to the same mentor | New `pending` request linked by `follow_up_of` |
-| Accept / decline | Assigned mentor only | Request is `pending` | `accepted` or `declined` (+ optional note on decline) |
-| Cancel | Owner designer only | Request is `pending` or `accepted` | `cancelled` |
-| Submit feedback | Assigned mentor only | Request is `accepted`; one feedback per request | Feedback created; request becomes `completed` |
+| Accept / decline | Assigned mentor or an admin | Request is `pending` | `accepted` or `declined` (+ optional note on decline) |
+| Cancel | Owner student only | Request is `pending` or `accepted` | `cancelled` |
+| Submit feedback | Assigned mentor or an admin | Request is `accepted`; one feedback per request | Feedback created; request becomes `completed` |
+| Send alert | Mentor (linked student/request) or admin | Target is an active student | In-app alert for the student |
 
 Any other attempt returns `403` (wrong person/role) or `409` (invalid state), both covered by tests.
 
@@ -454,11 +459,11 @@ All routes are JSON under `/api` and return camelCase objects. Auth uses the `um
 | --- | --- | --- | --- |
 | GET | `/api/health` | Public | Liveness probe `{ ok: true, service }` |
 | GET | `/api/public/discover` | Public | Stats, 3 featured mentors, 6 featured portfolios |
-| POST | `/api/auth/register` | Public | Create designer or mentor account; sets session cookie |
+| POST | `/api/auth/register` | Public | Create a **student** account only (role forced to `designer`; injected role/mentor fields ignored); sets session cookie |
 | POST | `/api/auth/login` | Public | Verify credentials, reject suspended accounts, set cookie |
 | POST | `/api/auth/logout` | Public | Clear session cookie |
 | GET | `/api/auth/me` | Any signed-in | Current user (with email) |
-| PATCH | `/api/auth/profile` | Any signed-in | Update own profile fields (role-aware rules) |
+| PATCH | `/api/auth/profile` | Any signed-in | Update own profile fields (role cannot be changed) |
 | GET | `/api/mentors` | Public | Directory query: `search`, `expertise`, `availability`, `sort` |
 | GET | `/api/mentors/:id` | Public | Full mentor profile with stats and recent reviews given |
 | GET | `/api/portfolio/mine` | Designer | Own projects including private and flagged |
@@ -469,14 +474,17 @@ All routes are JSON under `/api` and return camelCase objects. Auth uses the `um
 | POST | `/api/requests` | Designer | Create request or follow-up with attached owned projects |
 | GET | `/api/requests` | Designer / Mentor / Admin | Role-scoped list, optional `?status=` filter |
 | GET | `/api/requests/:id` | Owner designer, assigned mentor, admin | Single request, 404 for anyone else |
-| PATCH | `/api/requests/:id/status` | Assigned mentor or owner designer | Accept, decline (with note) or cancel |
-| POST | `/api/feedback` | Assigned mentor | Structured feedback for an accepted request |
+| PATCH | `/api/requests/:id/status` | Assigned mentor, admin, or owner student | Accept/decline (mentor assigned or admin) or cancel (owner student) |
+| POST | `/api/feedback` | Assigned mentor or admin | Structured feedback for an accepted request |
 | GET | `/api/feedback` | Designer / Mentor / Admin | Role-scoped feedback list (hidden excluded for non-admin) |
 | GET | `/api/feedback/:id` | Involved designer/mentor or admin | Full feedback with reviewed projects |
-| POST | `/api/feedback/:id/rate` | Receiving designer | Rate feedback quality 1–5 with optional note |
-| GET | `/api/admin/stats` | Admin | KPIs, status/category breakdowns, top mentors, activity |
-| GET | `/api/admin/users` | Admin | All users with activity counts |
-| PATCH | `/api/admin/users/:id` | Admin | Verify/unverify (mentors), suspend/reactivate; self-modification blocked |
+| POST | `/api/feedback/:id/rate` | Receiving student | Rate feedback quality 1–5 with optional note |
+| GET | `/api/alerts` | Student (own) / Mentor (sent) / Admin (all) | Alerts list with unread count |
+| POST | `/api/alerts` | Mentor (linked student/request) or admin | Send `selected`, `enhancement` or `general` alert to a student |
+| PATCH | `/api/alerts/:id/read`, POST `/api/alerts/read-all` | Student (owner) | Mark one or all own alerts as read |
+| GET | `/api/admin/stats` | Admin | KPIs (incl. admin count), status/category breakdowns, top mentors, activity |
+| GET | `/api/admin/users` | Admin | All users with role counts (`counts.all/admin/mentor/student`) and activity stats; supports `?role=student` alias |
+| PATCH | `/api/admin/users/:id` | Admin | Promote/demote role, verify/unverify (mentors), suspend/reactivate; self-modification, suspending admins and demoting the last admin are blocked |
 | GET | `/api/admin/portfolio` | Admin | All projects with owner details |
 | PATCH | `/api/admin/portfolio/:id` | Admin | Flag/unflag with reason, hide/republish |
 | DELETE | `/api/admin/portfolio/:id` | Admin | Permanently delete project (and uploaded cover) |
@@ -489,7 +497,10 @@ All routes are JSON under `/api` and return camelCase objects. Auth uses the `um
 | --- | --- |
 | Password storage | `bcryptjs` hash with cost 11; login uses a dummy hash comparison when the email is unknown to keep timing consistent |
 | Password policy | 8–72 characters, at least one lowercase, uppercase and digit |
-| Sessions | JWT `{ sub, role }`, 7-day expiry, sent in `um_session` cookie: `HttpOnly`, `SameSite=Lax`, `Secure` in production (configurable via `COOKIE_SECURE`), `Path=/`; cleared on logout and invalid tokens |
+| Sessions | JWT `{ sub, role }`, 7-day expiry, sent in `um_session` cookie: `HttpOnly`, `SameSite=Lax`, `Secure` in production (configurable via `COOKIE_SECURE`), `Path=/`; cleared on logout and invalid tokens. `requireAuth` always reloads the user from the DB and uses the DB role, so a forged/stale role claim cannot escalate privileges |
+| Student-only registration | `registerSchema` has no `role` or mentor fields; unknown keys are stripped by Zod and the INSERT hard-codes `designer`. A payload asking for admin/mentor still creates a student (tested) |
+| Role management | Only admins can PATCH roles; self-modification is rejected (400), admins cannot be suspended, and the last admin cannot be demoted (409). Promotion to mentor sets `is_verified=1`; demotion clears it |
+| Alerts authorisation | Students receive 403 on `POST /api/alerts`; mentors may alert only students with a request assigned to them (or a request they own for that student); admins may alert any active student; only the recipient can mark an alert read |
 | Suspension | Checked on every authenticated request; suspended users get `403` and new logins are refused |
 | Authorisation | `requireAuth` + `requireRole` plus explicit ownership checks (portfolio item owner, request designer/mentor, feedback recipient) and non-leaking `404`s for unrelated records |
 | Input validation | Zod schemas on every write endpoint; unknown fields are stripped; enums and numeric ranges enforced; URL fields require valid `http(s)` URLs |
@@ -504,10 +515,10 @@ All routes are JSON under `/api` and return camelCase objects. Auth uses the `um
 
 ### 5.10 User interface and experience design
 
-- **Direction:** a warm editorial magazine feel — serious like a printed review, friendly and contemporary in tone. Copy is direct and specific ("Your work deserves a second pair of eyes", "Feedback that changes the work").
-- **Palette:** paper `#F7F4EF`, ink `#221D18`, burnt-coral accent `#D9572B`, sage `#2F7D6B`, gold stars, with soft tinted surfaces for badges and cards.
-- **Typography:** Fraunces (display serif with italic accents) for headings and Inter for interface text, loaded from Google Fonts with system fallbacks.
-- **Components:** pill buttons, rounded cards with layered soft shadows, chips, star ratings, score readouts, dark hero band on the public portfolio, editorial two-column case-study rows, tabs and filter bars, bottom-sheet modals on small screens.
+- **Direction:** **Studio OS** — a carbon-dark creative operating system with acid-lime accents, mono metadata labels and a contemporary editorial voice, plus an optional porcelain / electric-cobalt light mode toggled from the navbar and persisted in `localStorage` (`um-theme`). Copy is direct and specific ("Your work deserves a second pair of eyes", "Alerts from your mentors").
+- **Palette (dark default):** carbon surfaces, acid-lime accent `#d6ff3f`, mint success, signal gold, coral alerts; **light theme:** porcelain surfaces with electric-cobalt accent.
+- **Typography:** display sans and Inter for headings/body, JetBrains Mono for eyebrow, badge and metadata labels, loaded from Google Fonts with system fallbacks.
+- **Components:** pill buttons, panels, stat cards, alert inbox items with type icons and unread dots, role summary cards, chips, star ratings, score readouts, dark hero band on the public portfolio, editorial two-column case-study rows, tabs and filter bars, bottom-sheet modals on small screens.
 - **Illustration:** every seeded project has a bespoke 1200×750 SVG cover generated by `covers.js` (8 artworks) with product mock-ups and branding in the project's own palette — no stock photos or external image dependencies.
 - **Feedback states:** toast confirmations on every mutation, inline field errors from server `fields`, skeleton-free spinners for loads, designed empty states with next actions, confirmation dialogs for deletes, suspends, hides and flags.
 - **Accessibility:** semantic `header/nav/main/footer`, labelled inputs with error association, `role="dialog" aria-modal="true"`, Escape-to-close modals, visible focus outlines, `aria-live` toast region, radiogroup semantics on star inputs, `prefers-reduced-motion` support.
@@ -538,7 +549,7 @@ Default Project/
 │  ├─ .env.example               Environment template
 │  ├─ data/app.db                SQLite database (created on first run)
 │  ├─ uploads/                   Uploaded covers + uploads/seed/*.svg artwork
-│  ├─ tests/api.test.js          Automated API tests (7 test groups)
+│  ├─ tests/api.test.js          Automated API tests (10 test groups)
 │  └─ src/
 │     ├─ index.js, config.js, app.js
 │     ├─ db.js, helpers.js, seed.js, covers.js
@@ -560,7 +571,7 @@ Default Project/
 
 ### 6.2 Authentication and session flow
 
-1. `POST /api/auth/register` validates the body with `registerSchema`: common fields (name 2–60, valid email, strong password, optional URL fields, experience 0–60) plus conditional rules — designers must supply a `domain`; mentors must supply at least one `expertise`. Duplicate email returns `409` with a field-level message. Password is hashed with bcrypt and the user + JWT cookie are returned with `201`.
+1. `POST /api/auth/register` validates the body with `registerSchema`: name (2–60), valid email, strong password, `title` (≥2 chars), required `domain`, optional location/skills/experience/URL/bio. There is **no** `role` field and no mentor-only fields (expertise, company, availability, response time) — any extra keys are stripped by Zod and the user is always inserted with role `designer` (displayed as "Student"). Duplicate email returns `409` with a field-level message. Password is hashed with bcrypt and the user + JWT cookie are returned with `201`.
 2. `POST /api/auth/login` validates format, looks up by case-insensitive email, compares against the hash (or a dummy hash), rejects suspended accounts with `403`, and sets the cookie.
 3. `requireAuth` verifies the JWT, reloads the user from the database (so suspensions and deletions take effect immediately), and attaches `req.user`.
 4. On the client, `AuthProvider` bootstraps with `/auth/me`; `login` redirects admins to `/admin`, others to `/dashboard`, or to a validated `next` path from the query string. The public portfolio share link is exempt from auth.
@@ -570,8 +581,8 @@ Default Project/
 | Screen | Route | Implementation highlights |
 | --- | --- | --- |
 | Landing | `/` | Fetches `/api/public/discover`; hero with live "5 verified mentors · 8 live portfolios · 3 reviews completed", discipline marquee, 3-step explainer, featured mentors, 6 real portfolios, quotes, CTA band |
-| Login / Register | `/login` | Tabbed card, eye toggle for password, role toggle with distinct field sets (domain vs expertise/company/availability), inline errors, one-click demo fill buttons for designer, mentor and admin |
-| Dashboard | `/dashboard` | Four stat cards (projects, reviews in progress, feedback received, average mentor score), requests preview, latest feedback, profile strength meter with edit modal, portfolio preview, recommended mentors matched by domain/skills |
+| Login / Register | `/login` | Tabbed card, eye toggle for password, inline errors. **No demo accounts or quick-fill buttons**; sign-up is student-only with copy stating that mentor and admin roles are assigned by the platform admin |
+| Dashboard (student) | `/dashboard` | "Alerts from your mentors" inbox (unread count, type badges for Project selected / Needs enhancement / General update, mark one or all read), four stat cards (projects, reviews in progress, feedback received, average mentor score), requests preview, latest feedback, profile strength meter with edit modal, portfolio preview, recommended mentors |
 | Portfolio manager | `/portfolio` | Profile strip with edit-profile modal; project grid with cover, category, private/flagged badges, tools, actions (edit, toggle visibility, open URL, delete with confirm); add/edit modal with cover preview; copy share link |
 | Public portfolio | `/portfolio/u/:userId` | Dark hero with avatar, name, role, location/experience, bio, domain and skill chips, external links, stats and share button; "On this page" project navigation; alternating cover/story rows with role/tools/duration/year; owner sees "Edit portfolio"; graceful not-found state |
 
@@ -589,26 +600,27 @@ Default Project/
 - **List (`/requests`):** status tabs with counts (all, pending, accepted, completed, declined, cancelled); cards show counterpart avatar/name/title, title, follow-up badge, status badge, message preview, focus chips, attached project thumbnails and contextual buttons.
 - **New request modal:** opened from `/requests?new=1` (with optional `&mentor=ID`), directory or dashboard. Fields: mentor selector (locked and hidden when following up), title, focus areas (up to 8), message (≥ 20 chars), project picker (1–6 of the designer's projects, flagged items disabled). Deep link `?followUp=ID` pre-selects the same mentor and links `followUpOf`.
 - **Detail modal (`?view=ID`):** three-step timeline (Sent → Accepted/Completed), message, focus areas, attached projects, decline note if declined, feedback link if completed, cancel button for pending/accepted requests owned by the designer.
-- **Contextual actions:** mentor sees Accept/Decline on pending items and "Write feedback" on accepted items; designer sees "View feedback" on completed, "Follow up" after completion, "Send again" for declined/cancelled and "Cancel" on pending/accepted.
+- **Contextual actions:** mentors and admins see Accept/Decline on pending items, "Write feedback" on accepted items and a "Send alert" action on requests; students see "View feedback" on completed, "Follow up" after completion, "Send again" for declined/cancelled and "Cancel" on pending/accepted.
+- **Alerts modal:** reusable `SendAlertModal` lets a mentor/admin pick "Project selected", "Needs enhancement" or "General update" (prefilled title and message, editable) and sends them to the request's student with the request attached.
 - **Server-side enforcement:** project ownership and non-flagged status are checked for every attached ID; closed mentors and inactive mentors cannot receive requests; follow-ups must reference the designer's own completed request and go to the same mentor; duplicates in the project list are de-duplicated.
 
 ### 6.6 Feedback module
 
-- **Designer view (`/feedback`):** list of feedback received showing mentor, request title, overall score as stars, next-steps excerpt, and a quality-rating pill ("You rated this feedback 5/5" or "Rate this feedback"). The detail modal shows the four sections (Strengths, Areas to strengthen / critique, Next steps, Resources), attached project links, and an interactive 5-star quality rating with an optional note that can be updated; the modal supports deep link `?view=ID`.
-- **Mentor view (`/feedback`):** top panel listing accepted requests waiting for feedback with "Write feedback" buttons; summary stats; history of feedback given with designer quality ratings; composer modal (`?write=REQUEST_ID`) with overall score star input (1–5) and four validated text areas.
+- **Student view (`/feedback`):** list of own feedback showing mentor, request title, overall score as stars, next-steps excerpt, and a quality-rating pill ("You rated this feedback 5/5" or "Rate this feedback"). The detail modal shows the four sections (Strengths, Areas to strengthen / critique, Next steps, Resources), attached project links, and an interactive 5-star quality rating with an optional note that can be updated; the modal supports deep link `?view=ID`.
+- **Mentor / admin view (`/feedback`):** top panel listing accepted requests waiting for feedback with "Write feedback" buttons (admin sees all accepted requests, mentor only their own); summary stats; history of feedback given with student quality ratings; composer modal (`?write=REQUEST_ID`) with overall score star input (1–5) and four validated text areas.
 - **Validation limits:** overall score integer 1–5; strengths 15–1,200 chars; comments 30–4,000; suggestions 15–2,500; resources optional ≤ 1,000; rating integer 1–5 with note ≤ 500.
-- **Rules:** only the assigned mentor can write feedback, only on `accepted` requests, and only once per request (DB unique constraint + explicit conflict message). Feedback creation and request completion happen in one transaction. Quality rating is only allowed by the receiving designer on non-hidden feedback.
+- **Rules:** only the assigned mentor or an admin can write feedback, only on `accepted` requests, and only once per request (DB unique constraint + explicit conflict message). Feedback creation and request completion happen in one transaction. Quality rating is only allowed by the receiving student on non-hidden feedback.
 
 ### 6.7 Admin module
 
 | Tab | Features |
 | --- | --- |
-| **Overview** | 6 KPI cards (registered designers with active count; mentors onboarded with verified/active counts; portfolio projects with public/flagged counts; reviews completed and rated; average feedback quality; designer engagement rate), requests-by-status horizontal bars, portfolios-by-category bars, top mentors list, recent activity feed (requests, feedback, joins) |
-| **Users & mentors** | Search + role filter + status filter; table of account, role badge, profile summary, activity counts (projects, requests, feedback / reviews, quality), active/suspended status; actions to verify/unverify mentors and suspend/reactivate users with confirmations; admin accounts are protected from self-suspension |
+| **Overview** | 6 KPI cards (student accounts with active count and admin count; mentors onboarded with verified/active counts; portfolio projects with public/flagged counts; reviews completed and rated; average feedback quality; student engagement rate), requests-by-status horizontal bars, portfolios-by-category bars, top mentors list, recent activity feed (requests, feedback, joins as student/mentor/admin) |
+| **People & roles** | Four clickable role summary cards (all accounts, admins, mentors, students) with live counts; search across every account by name/email/title/company/role; role and status filters; table of account, role badge (Student / Mentor / Admin + verified tick), profile summary, activity counts (projects, requests, feedback, alerts / reviews, quality / alerts sent), active/suspended status. Admin-only role actions with confirmation modal: Student → Make mentor or Make admin; Mentor → Make admin or Make student; Admin → Make mentor or Make student. Also "Alert" (send alert modal) for students, verify/unverify mentors, suspend/reactivate non-admin accounts; own row shows "That's you" with no actions |
 | **Portfolio content** | Search + category + visibility filters; cards with cover, owner, title, description, status badges (public/private/flagged) and flag reason; actions to flag with a reason (immediately removes from public pages), remove flag, hide/republish, and delete permanently with confirmation |
-| **Feedback quality** | Filter pills (all, visible, low-rated ≤ 2, awaiting rating, hidden) with counts; cards showing mentor → designer, request title, dates, overall portfolio score, designer quality rating, section excerpts; hide/restore with confirmation |
+| **Feedback quality** | Filter pills (all, visible, low-rated ≤ 2, awaiting rating, hidden) with counts; cards showing mentor → student, request title, dates, overall portfolio score, student quality rating, section excerpts; hide/restore with confirmation |
 
-Admin endpoints are all protected by `router.use(requireAuth, requireRole('admin'))`, so every admin path rejects non-admins with `403`.
+Admin endpoints are all protected by `router.use(requireAuth, requireRole('admin'))`, so every admin path rejects non-admins with `403`. Admins additionally have access to `/requests` (all requests, accept/decline, send alerts) and `/feedback` (all accepted requests, write feedback, platform feedback history) through the same role guards as mentors. Auth.js performs the role check strictly on the DB-loaded `req.user.role` — the JWT's role claim is ignored for authorisation.
 
 ### 6.8 Image upload pipeline
 
@@ -652,10 +664,13 @@ Admin endpoints are all protected by `router.use(requireAuth, requireRole('admin
 | 3. Registration and validation | Weak password; missing designer domain; valid registration + `/auth/me`; duplicate email | 422 with `fields.password`; 422 with `fields.domain`; 201 and session works; 409 with `fields.email` | Pass (160.3 ms) |
 | 4. Portfolio CRUD, uploads and ownership | Seeded portfolio list; short fields rejected; fake PNG bytes rejected; valid multipart create with cover; bad URL rejected; privacy toggle; public profile omits private item and email; other designer and mentor forbidden; delete removes item and cover file | 200/2 items; 422 fields; 400; 201 with `/uploads/*.png`; 422; 200/private; public list excludes item and `email` undefined; 403/403; 403; item gone and cover file deleted | Pass (275.0 ms) |
 | 5. Full review lifecycle | Short message; no projects; mentor create forbidden; valid request with focus areas; other designer 404; unassigned mentor 403; accept → accepted; second status change 409; feedback before acceptance 422; structured feedback 201 and request completed; duplicate feedback 409; non-recipient rating 403; invalid rating 422; designer rates 5 and note; mentor stats update (completed reviews ≥ 1, avgQuality 5); follow-up allowed only after completion and linked to same mentor; premature follow-up 422; cancel pending 200; unassigned mentor action 403 | All as expected | Pass (364.8 ms) |
-| 6. Admin KPIs and moderation | Admin login; stats shape and floors; user list with activity counts; upload fresh project; flag hides it from public page and shows reason to owner; unflag restores; hide project; delete project; hide feedback removes it from designer list/detail but admin still lists it flagged; restore makes it visible; suspend user blocks login (403) and invalidates existing session (403); reactivate restores login; admin self-suspend blocked (400); mentor verify/unverify toggles | All as expected | Pass (400.6 ms) |
-| 7. Mentor directory | Search `Kavya` returns 1; expertise `Architecture` filter; sort by experience descending; unknown mentor 404; availability `closed` filter | All as expected | Pass (19.7 ms) |
+| 6. Admin KPIs and moderation | Admin login; stats shape/floors and admin count; user list with role counts (`all/admin/mentor/student`) and `?role=student` alias; fresh project flag → hidden from public and reason shown; unflag; hide; delete; hide feedback → removed from student/mentor lists but visible to admin; restore; suspend blocks login and invalidates session; reactivate; self-suspend blocked; mentor verify/unverify; role payload validation (bad role 422, admin promotion 200, self role change 400, back to student, mentor promotion verifies, promoted mentor cannot access admin and cannot alert an unlinked student, promote to admin grants immediate admin access without re-login, demote removes access); admin accepts a pending request and writes feedback; student sees only own requests/feedback and gets 403 on feedback/alerts POST | All as expected | Pass |
+| 7. Mentor directory | Search `Kavya` returns 1; expertise `Architecture` filter; sort by experience descending; unknown mentor 404; availability `closed` filter | All as expected | Pass |
+| 8. Student-only registration & escalation | Register with `role:'admin'` plus mentor fields (`expertise`, `company`, `availability`) → 201 but role `designer`, expertise `[]`, company `''`; validly signed JWT with fake admin claim for that student → `/api/admin/users` 403, `/api/alerts` POST 403, `/api/auth/me` returns `designer`; `role:'mentor'` payload without domain → 422 `fields.domain` and no row created | All as expected | Pass |
+| 9. Login and session bypass checks | Empty login 422; unknown email 401; wrong admin password 401; admin email with a student password 401; malformed cookie 401; forged JWT with wrong secret 401; registration without password 422 and no row created | All as expected | Pass |
+| 10. Student alerts | Anonymous GET/POST 401; student sees only own seeded alerts (mix of read/unread, selected + enhancement); other student sees only theirs; student POST 403; mentor cannot alert unlinked student or someone else's request (403) or mismatch request/student (422); linked mentor enhancement alert 201 with preset title, sender, request, unread; admin alert any student 201 with preset title/message; invalid type/student/request → 422; delivery isolation (each student only receives own); only recipient can mark read (other student 404, mentor 403); mark-all-read clears unread; mentor lists sent alerts; admin lists all alerts | All as expected | Pass |
 
-**Test run summary (21 Dec 2026):** 7 tests, 7 passed, 0 failed, ~2.25 s total. Command: `npm test` from the project root.
+**Test run summary (22 Dec 2026):** 10 tests, 10 passed, 0 failed, ~2.8 s total. Command: `npm test` from the project root.
 
 ### 7.3 Manual and browser verification
 
@@ -664,8 +679,8 @@ The production build (`client/dist`) was served by Express on port 5000 and chec
 | # | Screen / flow | Role | Observations | Evidence |
 | --- | --- | --- | --- | --- |
 | 1 | Landing page | Visitor | Hero, live stats (5 verified mentors, 8 live portfolios, 3 completed reviews), CTA buttons, collage of seeded covers | Fig. 8.1 |
-| 2 | Sign in page | Visitor | Tabs, demo quick-fill buttons, helper text, layout | Fig. 8.2 |
-| 3 | Demo one-click sign-in → dashboard | Designer | Click demo fill, Sign in → redirect to `/dashboard`, greeting, 4 stats (2 projects, 1 in progress, 1 feedback, 4.0 avg score) | Fig. 8.3 (and Fig. 8.5) |
+| 2 | Sign in page | Visitor | Tabs, empty sign-in form with no demo accounts or quick-fill buttons, helper text, layout | Fig. 8.2 |
+| 3 | Student sign-in → dashboard | Student | Entered seeded student credentials manually → redirect to `/dashboard`, greeting, Alerts from your mentors panel with unread count, "Project selected" and "Needs enhancement" cards, mark-read controls | Fig. 8.3 (and Fig. 8.5) |
 | 4 | Public mentor directory | Visitor | 5 mentors found, cards with verified ticks and chips | Fig. 8.4 |
 | 5 | Public portfolio | Visitor | Dark hero, stats (2 projects, 1 mentor review, 4.0/5), project index; no email exposed | Fig. 8.6 |
 | 6 | Designer dashboard | Designer | Profile strength, requests preview, recommendations | Fig. 8.5 |
@@ -676,7 +691,7 @@ The production build (`client/dist`) was served by Express on port 5000 and chec
 | 11 | Feedback received | Designer | Feedback card with 4.0 score, next-steps excerpt, "You rated this feedback 5/5", read button | Fig. 8.10 |
 | 12 | Mentor review desk | Mentor | Availability pill, stats (1 awaiting, 0 ready, 2 completed, 5.0/5 quality), pending queue | Fig. 8.11 |
 | 13 | Admin overview | Admin | 6 KPI cards, 4.67/5 average feedback quality, 100% engagement, charts and activity | Fig. 8.12 |
-| 14 | Admin users & mentors | Admin | 10 accounts, filters, role/status badges | Fig. 8.13 |
+| 14 | Admin people & roles | Admin | 10 accounts, summary cards (10 all, 1 admin, 5 mentors, 4 students), search, role/status badges, Alert + Make mentor / Make admin / Make student actions | Fig. 8.13 |
 | 15 | Admin portfolio content | Admin | 8 projects, category/visibility filters, generated covers | Fig. 8.14 |
 | 16 | Admin feedback quality | Admin | 3 feedback records, scores and ratings, filter pills | Fig. 8.15 |
 | 17 | Console check | All | Only expected `401` on `/api/auth/me` before sign-in (session probe); no React or runtime errors | Browser console |
@@ -693,7 +708,7 @@ The production build (`client/dist`) was served by Express on port 5000 and chec
 | 3 | Test expectation (not a product bug) | The first test run expected a different (unassigned) mentor to accept a follow-up and expected 200; the API correctly returned 403 | Corrected the test to assert 403 for a non-assigned mentor |
 | 4 | Test expectation (not a product bug) | Suspended user's existing session returned 403 rather than 401; this is intentional because the JWT is valid but the account is inactive | Corrected the assertion to 403 |
 
-After these changes the client was rebuilt and the suite rerun: 7/7 passing.
+After these changes the client was rebuilt and the suite rerun: 7/7 passing (later expanded to 10/10 after the access-control update).
 
 ### 7.5 Responsive and accessibility checks
 
@@ -717,7 +732,7 @@ Hero value proposition, live platform stats and real seeded cover artwork.
 
 ### Fig. 8.2 — Sign in / Create account (public)
 
-Tabbed authentication card with demo quick-fill buttons for designer, mentor and admin.
+Tabbed authentication card — no demo accounts or quick-fill buttons are shown; sign-up creates student accounts only.
 
 ![Sign in page](screenshots/02-login.png)
 
@@ -896,12 +911,12 @@ docker run -d -p 5000:5000 \
 
 | Metric | Measured value | Notes |
 | --- | --- | --- |
-| Production build time | ~1.0 s | `vite build`, 44 modules transformed |
-| JavaScript bundle | 317.02 kB (90.85 kB gzip) | Single app chunk; React 18, Router and app code |
-| CSS bundle | 78.19 kB (14.45 kB gzip) | Custom design system |
-| HTML entry | 1.21 kB (0.66 kB gzip) | Includes font preconnect and inline SVG favicon |
-| Seed dataset | 10 users, 8 projects, 7 requests, 7 links, 3 feedback | See Appendix D |
-| Automated API tests | 7/7 passing, ~2.25 s | Isolated temp DB, bcrypt cost 11 makes registration/login the slower tests (~140–175 ms each) |
+| Production build time | ~1.3 s | `vite build`, 46 modules transformed |
+| JavaScript bundle | 327.62 kB (94.29 kB gzip) | Single app chunk; React 18, Router and app code |
+| CSS bundle | 142.15 kB (26.16 kB gzip) | Custom Studio OS theme system |
+| HTML entry | 1.57 kB (0.83 kB gzip) | Includes font preconnect and inline SVG favicon |
+| Seed dataset | 10 users, 8 projects, 7 requests, 7 links, 3 feedback, 4 alerts | See Appendix D |
+| Automated API tests | 10/10 passing, ~2.9 s | Isolated temp DB, bcrypt cost 11 makes registration/login the slower tests (~110–180 ms each) |
 | Directory query | 5–20 ms range in tests | In-process SQLite and computed stats |
 | API payload cap | 100 kB JSON; 5 MB per upload | Multer 5 MB limit + JSON body limit |
 | Assets caching | `Cache-Control: public, max-age=31536000, immutable` | Applied to hashed files under `/assets` in production builds |
@@ -917,8 +932,8 @@ docker run -d -p 5000:5000 \
 2. **No email or push notifications:** status changes and feedback readiness are visible in-app on dashboards but users are not emailed.
 3. **SQLite on a single instance:** ideal for a demo and small deployments with one persistent disk; it is not a shared multi-instance database.
 4. **No real-time features:** messaging and live sessions are outside the internship scope.
-5. **Admin role provisioning:** the admin account is seeded; there is no UI for promoting users to admin (intentional for security).
-6. **No password reset flow:** users cannot recover passwords by email yet; demo accounts or admin action are needed.
+5. **Admin role provisioning:** admins are seeded (or configured with `ADMIN_EMAIL`/`ADMIN_PASSWORD`) and new admins can only be created by an existing admin promoting another account from the People & roles panel; public sign-up can never create a mentor or admin.
+6. **No password reset flow:** users cannot recover passwords by email yet; an admin can help with account access but cannot view existing passwords.
 7. **No pagination:** lists are client-rendered in full; fine for the seeded dataset, but admin tables would need pagination at scale.
 8. **Cover uploads are images only:** no PDF or video case-study embeds; designers link out to external case studies via `projectUrl`.
 9. **Single-node rate limiting:** the in-memory store resets on restart and is not shared across instances.
@@ -943,9 +958,9 @@ docker run -d -p 5000:5000 \
 
 ## 12. Conclusion
 
-The project delivers a complete, working Portfolio Review & Creative Mentorship Platform that fulfils the Unified Mentor brief end to end. Designers can present real case-study portfolios, discover mentors, send focused review requests, receive structured and actionable feedback, rate its quality and follow up after revisions. Mentors get an organised review desk, and administrators get the visibility and moderation tools needed to keep the platform trustworthy.
+The project delivers a complete, working Portfolio Review & Creative Mentorship Platform that fulfils the Unified Mentor brief end to end. Students can present real case-study portfolios, discover mentors, send focused review requests, read alerts and structured feedback, rate its quality and follow up after revisions. Mentors and admins can accept requests, review projects, send project-selected / enhancement alerts and write feedback. Only the admin can search the full people directory and promote or demote students to mentor or admin, and public registration cannot create anything but a student account.
 
-From an engineering perspective, the system meets its objectives: secure authentication and role-based authorisation, strict server-side validation, safe file uploads, transactional data integrity, responsive and accessible custom UI, realistic seeded content, documentation and a passing automated test suite. Verification was not limited to compilation — the production build was run as a single service and every screen was exercised in a browser with captured screenshots, and 7 automated test groups covering all critical paths pass. The public deployment is live on Vercel at https://unified-mentor-portfolio-review.vercel.app and the source is published on GitHub, completing the full delivery cycle from requirements through production hosting.
+From an engineering perspective, the system meets its objectives: secure authentication and role-based authorisation, strict server-side validation, safe file uploads, transactional data integrity, responsive and accessible custom UI, realistic seeded content, documentation and a passing automated test suite. Verification was not limited to compilation — the production build was run as a single service and every screen was exercised in a browser, and 10 automated test groups covering all critical paths (including role-injection, session bypass and alert-scoping security checks) pass. The public deployment is live on Vercel at https://unified-mentor-portfolio-review.vercel.app and the source is published on GitHub, completing the full delivery cycle from requirements through production hosting.
 
 ---
 
@@ -967,14 +982,16 @@ From an engineering perspective, the system meets its objectives: secure authent
 
 ---
 
-## Appendix A — Demo accounts
+## Appendix A — Seeded evaluation accounts
+
+These accounts exist in the seeded database for local development and evaluation; **none are shown on the login page** and each requires its real password. Registration always creates a student, and only an admin can change roles.
 
 | Role | Name | Email | Password |
 | --- | --- | --- | --- |
-| Designer | Ananya Sharma (UI/UX) | `ananya@unifiedmentor.demo` | `Password123!` |
-| Designer | Rohan Mehta (Architecture) | `rohan@unifiedmentor.demo` | `Password123!` |
-| Designer | Meera Iyer (Brand & Graphic) | `meera@unifiedmentor.demo` | `Password123!` |
-| Designer | Arjun Verma (Product Design) | `arjun@unifiedmentor.demo` | `Password123!` |
+| Student | Ananya Sharma (UI/UX) | `ananya@unifiedmentor.demo` | `Password123!` |
+| Student | Rohan Mehta (Architecture) | `rohan@unifiedmentor.demo` | `Password123!` |
+| Student | Meera Iyer (Brand & Graphic) | `meera@unifiedmentor.demo` | `Password123!` |
+| Student | Arjun Verma (Product Design) | `arjun@unifiedmentor.demo` | `Password123!` |
 | Mentor | Kavya Nair (Product Design) | `kavya@unifiedmentor.demo` | `Password123!` |
 | Mentor | Devang Patel (Architecture) | `devang@unifiedmentor.demo` | `Password123!` |
 | Mentor | Ritu Kapoor (Brand & Art Direction) | `ritu@unifiedmentor.demo` | `Password123!` |
@@ -982,19 +999,20 @@ From an engineering perspective, the system meets its objectives: secure authent
 | Mentor | Neha Joshi (Design Education) | `neha@unifiedmentor.demo` | `Password123!` |
 | Admin | Suzal Grover (Platform Admin) | `admin@unifiedmentor.demo` | `Admin@12345` |
 
-The sign-in page provides one-click fill buttons for one account from each role (Ananya, Kavya, Admin).
+The sign-in page shows no demo accounts and no quick-fill buttons; each seeded account above signs in only with its real password. New registrations are always student accounts.
 
 ## Appendix B — Seeded dataset
 
 | Table | Records | Details |
 | --- | --- | --- |
-| `users` | 10 | 4 designers, 5 mentors (all verified and active), 1 admin |
+| `users` | 10 | 4 students (internal role `designer`), 5 mentors (all verified and active), 1 admin |
 | `portfolio_items` | 8 | MediTrack, Saffron (UI/UX); Casa Verde, The Reading Room (Architecture); Kalakari (Branding); Paper Planes Quarterly (Editorial Design); FinLit, RailYatri (UI/UX); all public, none flagged |
 | `review_requests` | 7 | 2 pending, 1 accepted, 1 declined, 3 completed; 1 follow-up linked to the completed MediTrack review |
 | `request_items` | 7 | Projects attached to requests |
 | `feedback` | 3 | Overall scores 4, 5, 3 (average 4.0); quality ratings 5, 4, 5 (average 4.67); 0 hidden |
+| `alerts` | 4 | 2 project-selected and 2 needs-enhancement alerts sent by mentors to Ananya, Rohan and Meera; 2 unread |
 
-Categories across seeded projects: UI/UX Design 4, Architecture 2, Branding 1, Editorial Design 1. Admin overview shows 100% designer engagement because all four seeded designers have at least one request.
+Categories across seeded projects: UI/UX Design 4, Architecture 2, Branding 1, Editorial Design 1. Admin overview shows 100% student engagement because all four seeded students have at least one request.
 
 ## Appendix C — Command reference
 
@@ -1004,7 +1022,7 @@ Categories across seeded projects: UI/UX Design 4, Architecture 2, Branding 1, E
 | Development (API + Vite) | `npm run dev` |
 | Production build of the client | `npm run build` |
 | Start production server (port 5000) | `npm start` |
-| Reset and reseed demo data | `npm run seed -- --force` |
+| Reset and reseed demo data | `node server/src/seed.js --force` (or `npm run seed` for non-forced) |
 | Run automated API tests | `npm test` |
 | Health check | `http://localhost:5000/api/health` |
 
@@ -1030,9 +1048,9 @@ On Windows PowerShell, use `npm.cmd` if the `npm` shim is blocked; the app is cu
 | Working portfolio upload and review workflow | Met — API + browser verified |
 | Realistic portfolio examples (8 case studies, generated cover art) | Met |
 | Validation on all inputs with inline errors | Met — Zod + UI mapping |
-| Secure authentication (bcrypt, httpOnly JWT, RBAC) | Met |
+| Secure authentication (bcrypt, httpOnly JWT, RBAC) | Met — student-only registration, no login bypass, admin-only role management, student-scoped data |
 | Responsive UI | Met — 4 breakpoints, fixes applied |
-| Tested before submission | Met — 7/7 API test groups + browser walkthrough |
+| Tested before submission | Met — 10/10 API test groups + browser walkthrough |
 | PRD document | Met — `docs/PRD.md` |
 | Detailed project report | Met — this document |
 | Live deployed link | Complete — https://unified-mentor-portfolio-review.vercel.app |

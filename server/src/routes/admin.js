@@ -26,6 +26,8 @@ router.get('/stats', (req, res) => {
   const mentors = count("SELECT COUNT(*) AS c FROM users WHERE role = 'mentor'");
   const activeMentors = count("SELECT COUNT(*) AS c FROM users WHERE role = 'mentor' AND is_active = 1");
   const verifiedMentors = count("SELECT COUNT(*) AS c FROM users WHERE role = 'mentor' AND is_verified = 1 AND is_active = 1");
+  const admins = count("SELECT COUNT(*) AS c FROM users WHERE role = 'admin'");
+  const activeAdmins = count("SELECT COUNT(*) AS c FROM users WHERE role = 'admin' AND is_active = 1");
   const designersWithRequests = count('SELECT COUNT(DISTINCT designer_id) AS c FROM review_requests');
 
   const statusRows = db.prepare('SELECT status, COUNT(*) AS c FROM review_requests GROUP BY status').all();
@@ -43,6 +45,8 @@ router.get('/stats', (req, res) => {
     mentors,
     activeMentors,
     verifiedMentors,
+    admins,
+    activeAdmins,
     designersWithRequests,
     engagementRate: activeDesigners ? Math.round((designersWithRequests / activeDesigners) * 100) : 0,
     portfolios: count('SELECT COUNT(*) AS c FROM portfolio_items'),
@@ -103,15 +107,18 @@ router.get('/stats', (req, res) => {
     }));
 
   const recentUsers = db
-    .prepare("SELECT id, name, role, created_at FROM users WHERE role IN ('designer','mentor') ORDER BY created_at DESC, id DESC LIMIT 5")
+    .prepare("SELECT id, name, role, created_at FROM users WHERE role IN ('designer','mentor','admin') ORDER BY created_at DESC, id DESC LIMIT 5")
     .all()
-    .map((u) => ({
-      type: 'user',
-      text: `${u.name} joined as a ${u.role}`,
-      detail: '',
-      status: 'joined',
-      createdAt: u.created_at,
-    }));
+    .map((u) => {
+      const roleLabel = u.role === 'designer' ? 'student' : u.role;
+      return {
+        type: 'user',
+        text: `${u.name} joined as ${roleLabel === 'admin' ? 'an' : 'a'} ${roleLabel}`,
+        detail: '',
+        status: 'joined',
+        createdAt: u.created_at,
+      };
+    });
 
   const recentActivity = [...recentRequests, ...recentFeedback, ...recentUsers]
     .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
@@ -120,13 +127,42 @@ router.get('/stats', (req, res) => {
   res.json({ stats, categoryBreakdown, topMentors, recentActivity });
 });
 
-// GET /api/admin/users — every account with lightweight stats
+function getUserStats(row) {
+  if (row.role === 'designer') {
+    return {
+      portfolios: count('SELECT COUNT(*) AS c FROM portfolio_items WHERE user_id = ?', [row.id]),
+      requests: count('SELECT COUNT(*) AS c FROM review_requests WHERE designer_id = ?', [row.id]),
+      feedbackReceived: count('SELECT COUNT(*) AS c FROM feedback WHERE designer_id = ? AND is_hidden = 0', [row.id]),
+      alertsReceived: count('SELECT COUNT(*) AS c FROM alerts WHERE student_id = ?', [row.id]),
+    };
+  }
+  if (row.role === 'mentor') {
+    return {
+      ...getMentorStats(row.id),
+      alertsSent: count('SELECT COUNT(*) AS c FROM alerts WHERE sender_id = ?', [row.id]),
+    };
+  }
+  return {
+    alertsSent: count('SELECT COUNT(*) AS c FROM alerts WHERE sender_id = ?', [row.id]),
+  };
+}
+
+// GET /api/admin/users — every account with role counts and lightweight stats (admin only)
 router.get('/users', (req, res) => {
   const { role, search, status } = req.query;
-  let rows = db.prepare('SELECT * FROM users ORDER BY id ASC').all();
+  const allRows = db.prepare('SELECT * FROM users ORDER BY id ASC').all();
 
-  if (typeof role === 'string' && ['designer', 'mentor', 'admin'].includes(role)) {
-    rows = rows.filter((u) => u.role === role);
+  const counts = { all: allRows.length, admin: 0, mentor: 0, student: 0 };
+  for (const row of allRows) {
+    if (row.role === 'designer') counts.student += 1;
+    else if (row.role === 'mentor') counts.mentor += 1;
+    else if (row.role === 'admin') counts.admin += 1;
+  }
+
+  let rows = allRows;
+  if (typeof role === 'string' && ['designer', 'student', 'mentor', 'admin'].includes(role)) {
+    const wanted = role === 'student' ? 'designer' : role;
+    rows = rows.filter((u) => u.role === wanted);
   }
   if (typeof status === 'string' && status === 'suspended') rows = rows.filter((u) => !u.is_active);
   if (typeof status === 'string' && status === 'active') rows = rows.filter((u) => u.is_active);
@@ -135,33 +171,24 @@ router.get('/users', (req, res) => {
     rows = rows.filter((u) => `${u.name} ${u.email} ${u.title} ${u.company}`.toLowerCase().includes(term));
   }
 
-  const users = rows.map((row) => {
-    let stats = {};
-    if (row.role === 'designer') {
-      stats = {
-        portfolios: count('SELECT COUNT(*) AS c FROM portfolio_items WHERE user_id = ?', [row.id]),
-        requests: count('SELECT COUNT(*) AS c FROM review_requests WHERE designer_id = ?', [row.id]),
-        feedbackReceived: count('SELECT COUNT(*) AS c FROM feedback WHERE designer_id = ? AND is_hidden = 0', [row.id]),
-      };
-    } else if (row.role === 'mentor') {
-      stats = getMentorStats(row.id);
-    }
-    return serializeUser(row, { email: true, stats });
-  });
+  const users = rows.map((row) => serializeUser(row, { email: true, stats: getUserStats(row) }));
 
-  res.json({ users });
+  res.json({ users, counts });
 });
 
 const userUpdateSchema = z
   .object({
+    role: z.enum(['designer', 'mentor', 'admin'], {
+      errorMap: () => ({ message: 'Choose a valid role: student, mentor or admin.' }),
+    }).optional(),
     isVerified: z.boolean({ invalid_type_error: 'isVerified must be true or false.' }).optional(),
     isActive: z.boolean({ invalid_type_error: 'isActive must be true or false.' }).optional(),
   })
-  .refine((data) => data.isVerified !== undefined || data.isActive !== undefined, {
+  .refine((data) => data.role !== undefined || data.isVerified !== undefined || data.isActive !== undefined, {
     message: 'Nothing to update.',
   });
 
-// PATCH /api/admin/users/:id — verify mentors or suspend / reactivate accounts
+// PATCH /api/admin/users/:id — promote/demote roles, verify mentors, suspend or reactivate accounts (admin only)
 router.patch(
   '/users/:id',
   validate(userUpdateSchema),
@@ -170,30 +197,34 @@ router.patch(
     if (!Number.isInteger(id) || id <= 0) throw new HttpError(404, 'User not found.');
     const target = db.prepare('SELECT * FROM users WHERE id = ?').get(id);
     if (!target) throw new HttpError(404, 'User not found.');
-    if (target.role === 'admin') throw new HttpError(400, 'Admin accounts cannot be modified from this panel.');
     if (target.id === req.user.id) throw new HttpError(400, 'You cannot modify your own account.');
 
-    const { isVerified, isActive } = req.body;
-    if (isVerified !== undefined && target.role !== 'mentor') {
+    const { role, isVerified, isActive } = req.body;
+    const nextRole = role || target.role;
+    if (nextRole !== 'mentor' && isVerified !== undefined) {
       throw new HttpError(422, 'Please fix the highlighted fields and try again.', {
         isVerified: 'Only mentor accounts can be verified.',
       });
+    }
+    if (nextRole === 'admin' && isActive === false) {
+      throw new HttpError(400, 'Admin accounts cannot be suspended. Change the role first.');
+    }
+    if (target.role === 'admin' && nextRole !== 'admin') {
+      const remainingAdmins = count("SELECT COUNT(*) AS c FROM users WHERE role = 'admin' AND id != ?", [target.id]);
+      if (remainingAdmins < 1) throw new HttpError(409, 'At least one admin must remain on the platform.');
+    }
+
+    const now = new Date().toISOString();
+    if (role && role !== target.role) {
+      // Admin-approved promotions to mentor start verified; demotions drop mentor verification.
+      const verified = role === 'mentor' ? 1 : 0;
+      db.prepare('UPDATE users SET role = ?, is_verified = ? WHERE id = ?').run(role, verified, id);
     }
     if (isVerified !== undefined) db.prepare('UPDATE users SET is_verified = ? WHERE id = ?').run(isVerified ? 1 : 0, id);
     if (isActive !== undefined) db.prepare('UPDATE users SET is_active = ? WHERE id = ?').run(isActive ? 1 : 0, id);
 
     const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(id);
-    let stats = {};
-    if (updated.role === 'designer') {
-      stats = {
-        portfolios: count('SELECT COUNT(*) AS c FROM portfolio_items WHERE user_id = ?', [id]),
-        requests: count('SELECT COUNT(*) AS c FROM review_requests WHERE designer_id = ?', [id]),
-        feedbackReceived: count('SELECT COUNT(*) AS c FROM feedback WHERE designer_id = ? AND is_hidden = 0', [id]),
-      };
-    } else if (updated.role === 'mentor') {
-      stats = getMentorStats(id);
-    }
-    res.json({ user: serializeUser(updated, { email: true, stats }) });
+    res.json({ user: serializeUser(updated, { email: true, stats: getUserStats(updated) }), changedAt: now });
   })
 );
 

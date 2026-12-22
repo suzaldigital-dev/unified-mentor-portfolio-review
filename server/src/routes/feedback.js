@@ -99,19 +99,19 @@ function getFeedbackById(id, includeItems = false) {
   return serializeFeedback(db.prepare(`${BASE_QUERY} WHERE f.id = ?`).get(id), includeItems);
 }
 
-// POST /api/feedback — a mentor submits structured feedback for an accepted request
+// POST /api/feedback — a mentor (or admin reviewer) submits structured feedback for an accepted request
 router.post(
   '/',
   requireAuth,
   validate(createSchema),
   asyncHandler(async (req, res) => {
-    if (req.user.role !== 'mentor') {
-      throw new HttpError(403, 'Only mentors can submit portfolio feedback.');
+    if (req.user.role !== 'mentor' && req.user.role !== 'admin') {
+      throw new HttpError(403, 'Only mentors and admins can review student projects.');
     }
     const data = req.body;
     const request = db.prepare('SELECT * FROM review_requests WHERE id = ?').get(data.requestId);
     if (!request) throw new HttpError(404, 'Review request not found.');
-    if (request.mentor_id !== req.user.id) {
+    if (req.user.role === 'mentor' && request.mentor_id !== req.user.id) {
       throw new HttpError(403, 'You can only give feedback on requests assigned to you.');
     }
     if (request.status === 'pending') {

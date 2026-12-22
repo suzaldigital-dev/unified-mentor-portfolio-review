@@ -61,7 +61,7 @@ export default function Landing() {
   const heroPortfolios = (data?.featuredPortfolios || []).slice(0, 3);
   const mentors = data?.featuredMentors || [];
   const portfolios = data?.featuredPortfolios || [];
-  const startLink = user ? '/dashboard' : '/login?mode=register&role=designer';
+  const startLink = user ? '/dashboard' : '/login?mode=register';
 
   return (
     <div className="landing">
@@ -83,8 +83,8 @@ export default function Landing() {
               <Link to={startLink} className="btn btn-primary btn-lg">
                 Get your portfolio reviewed <Icon name="arrowRight" size={18} />
               </Link>
-              <Link to={user ? '/mentors' : '/login?mode=register&role=mentor'} className="btn btn-secondary btn-lg">
-                {user ? 'Find a mentor' : 'Become a mentor'}
+              <Link to={user ? '/mentors' : '/login?mode=register'} className="btn btn-secondary btn-lg">
+                {user ? 'Find a mentor' : 'Join as a student'}
               </Link>
             </div>
             <div className="hero-trust">

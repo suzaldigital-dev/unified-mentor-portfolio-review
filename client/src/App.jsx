@@ -12,7 +12,7 @@ import Requests from './pages/Requests.jsx';
 import Feedback from './pages/Feedback.jsx';
 import Admin from './pages/Admin.jsx';
 
-const ROLE_LABEL = { designer: 'Designer', mentor: 'Mentor', admin: 'Admin' };
+const ROLE_LABEL = { designer: 'Student', mentor: 'Mentor', admin: 'Admin' };
 const PORTFOLIO_SOURCE = 'https://github.com/suzaldigital-dev/unified-mentor-portfolio-review';
 
 function navLinksFor(user) {
@@ -23,7 +23,12 @@ function navLinksFor(user) {
     ];
   }
   if (user.role === 'admin') {
-    return [{ to: '/admin', label: 'Admin panel' }, { to: '/mentors', label: 'Mentor directory' }];
+    return [
+      { to: '/admin', label: 'Admin panel' },
+      { to: '/requests', label: 'Review queue' },
+      { to: '/feedback', label: 'Feedback' },
+      { to: '/mentors', label: 'Mentors' },
+    ];
   }
   if (user.role === 'mentor') {
     return [
@@ -212,8 +217,8 @@ function Footer() {
               <span className="footer-col-title">Platform</span>
               <Link to="/mentors">Browse mentors</Link>
               <Link to={user ? '/dashboard' : '/login'}>Dashboard</Link>
-              <Link to={user ? '/requests' : '/login?mode=register&role=designer'}>Portfolio review</Link>
-              <Link to="/login?mode=register&role=mentor">Become a mentor</Link>
+              <Link to={user ? '/requests' : '/login?mode=register'}>Portfolio review</Link>
+              <Link to="/login?mode=register">Join as a student</Link>
             </div>
             <div className="footer-col">
               <span className="footer-col-title">Disciplines</span>
@@ -238,7 +243,7 @@ function Footer() {
         </div>
 
         <div className="footer-bottom">
-          <span>© {year} Unified Mentor. Demo build — no real payments or production data.</span>
+          <span>© {year} Unified Mentor. Built for creative students and their mentors.</span>
           <span>Designed &amp; built by <strong>Suzal Grover</strong></span>
           <button type="button" className="footer-top-btn" onClick={scrollTop}>
             Back to top <Icon name="arrowUp" size={12} />
@@ -321,7 +326,7 @@ export default function App() {
           <Route
             path="/requests"
             element={
-              <Protected roles={['designer', 'mentor']}>
+              <Protected roles={['designer', 'mentor', 'admin']}>
                 <Requests />
               </Protected>
             }
@@ -329,7 +334,7 @@ export default function App() {
           <Route
             path="/feedback"
             element={
-              <Protected roles={['designer', 'mentor']}>
+              <Protected roles={['designer', 'mentor', 'admin']}>
                 <Feedback />
               </Protected>
             }

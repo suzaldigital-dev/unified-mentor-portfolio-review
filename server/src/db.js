@@ -98,11 +98,25 @@ CREATE TABLE IF NOT EXISTS feedback (
   created_at TEXT NOT NULL DEFAULT ${NOW}
 );
 
+CREATE TABLE IF NOT EXISTS alerts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  student_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  sender_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  request_id INTEGER REFERENCES review_requests(id) ON DELETE SET NULL,
+  type TEXT NOT NULL DEFAULT 'general' CHECK (type IN ('selected','enhancement','general')),
+  title TEXT NOT NULL,
+  message TEXT NOT NULL DEFAULT '',
+  is_read INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT ${NOW}
+);
+
 CREATE INDEX IF NOT EXISTS idx_portfolio_user ON portfolio_items(user_id);
 CREATE INDEX IF NOT EXISTS idx_requests_designer ON review_requests(designer_id);
 CREATE INDEX IF NOT EXISTS idx_requests_mentor ON review_requests(mentor_id);
 CREATE INDEX IF NOT EXISTS idx_feedback_designer ON feedback(designer_id);
 CREATE INDEX IF NOT EXISTS idx_feedback_mentor ON feedback(mentor_id);
+CREATE INDEX IF NOT EXISTS idx_alerts_student ON alerts(student_id);
+CREATE INDEX IF NOT EXISTS idx_alerts_sender ON alerts(sender_id);
 `);
 
 module.exports = db;

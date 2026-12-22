@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
+import { ALERT_TYPE_META } from '../AlertModal.jsx';
 import { AVAILABILITY, EXPERTISE_OPTIONS, STATUS_META } from '../constants.js';
 import {
   Avatar, Badge, Cover, EmptyState, ErrorNote, Field, Icon, Modal, PageLoader, Score, SectionHeading, Stars, StatusBadge, cx, formatDate, timeAgo, useToast,
@@ -18,19 +19,43 @@ function greeting() {
 /* Designer dashboard                                                  */
 /* ================================================================== */
 function DesignerDashboard({ user }) {
+  const toast = useToast();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
 
   const load = useCallback(() => {
     setError('');
-    Promise.all([api('/portfolio/mine'), api('/requests'), api('/feedback'), api('/mentors')])
-      .then(([p, r, f, m]) => setData({ items: p.items, requests: r.requests, feedback: f.feedback, mentors: m.mentors }))
+    Promise.all([api('/portfolio/mine'), api('/requests'), api('/feedback'), api('/mentors'), api('/alerts')])
+      .then(([p, r, f, m, a]) => setData({ items: p.items, requests: r.requests, feedback: f.feedback, mentors: m.mentors, alerts: a.alerts, unread: a.unread }))
       .catch((e) => setError(e.message));
   }, []);
 
   useEffect(() => {
     load();
   }, [load]);
+
+  const markRead = async (id) => {
+    try {
+      await api(`/alerts/${id}/read`, { method: 'PATCH' });
+      setData((prev) => ({
+        ...prev,
+        alerts: prev.alerts.map((a) => (a.id === id ? { ...a, isRead: true } : a)),
+        unread: Math.max(0, prev.unread - 1),
+      }));
+    } catch (e) {
+      toast.push(e.message, 'error');
+    }
+  };
+
+  const markAllRead = async () => {
+    try {
+      await api('/alerts/read-all', { method: 'POST' });
+      setData((prev) => ({ ...prev, alerts: prev.alerts.map((a) => ({ ...a, isRead: true })), unread: 0 }));
+      toast.push('All alerts marked as read.');
+    } catch (e) {
+      toast.push(e.message, 'error');
+    }
+  };
 
   const derived = useMemo(() => {
     if (!data) return null;
@@ -107,6 +132,55 @@ function DesignerDashboard({ user }) {
 
       <div className="dash-grid">
         <div className="dash-main">
+          <section className="panel alerts-panel">
+            <SectionHeading
+              title="Alerts from your mentors"
+              text="Project selections, enhancement requests and updates from mentors and the platform admin — visible only to you."
+              action={
+                data.unread > 0 ? (
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={markAllRead}>
+                    Mark all read ({data.unread})
+                  </button>
+                ) : (
+                  <Badge tone="muted">All caught up</Badge>
+                )
+              }
+            />
+            {data.alerts.length === 0 ? (
+              <EmptyState icon="alert" title="No alerts yet" text="When a mentor selects your project or asks for an enhancement, it will appear here." />
+            ) : (
+              <ul className="alert-list">
+                {data.alerts.slice(0, 6).map((a) => {
+                  const meta = ALERT_TYPE_META[a.type] || ALERT_TYPE_META.general;
+                  return (
+                    <li key={a.id} className={cx('alert-item', !a.isRead && 'unread')}>
+                      <span className={cx('alert-icon', `alert-${a.type}`)}>
+                        <Icon name={meta.icon} size={17} />
+                      </span>
+                      <div className="alert-main">
+                        <div className="alert-head">
+                          <strong>{a.title}</strong>
+                          <Badge tone={meta.tone}>{meta.label}</Badge>
+                          {!a.isRead && <span className="alert-unread-dot" aria-label="Unread" />}
+                        </div>
+                        <p>{a.message}</p>
+                        <span className="alert-meta">
+                          {a.sender.name} · {a.sender.role === 'admin' ? 'Platform admin' : a.sender.title || 'Mentor'}
+                          {a.request ? ` · “${a.request.title}”` : ''} · {timeAgo(a.createdAt)}
+                        </span>
+                      </div>
+                      {!a.isRead && (
+                        <button type="button" className="btn btn-ghost btn-xs" onClick={() => markRead(a.id)}>
+                          Mark read
+                        </button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
           <section className="panel">
             <SectionHeading
               title="Review requests"

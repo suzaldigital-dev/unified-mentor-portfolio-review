@@ -232,8 +232,10 @@ router.patch(
         throw new HttpError(409, `This request is already ${request.status} and cannot be cancelled.`);
       }
     } else {
-      if (user.role !== 'mentor' || request.mentor_id !== user.id) {
-        throw new HttpError(403, 'Only the assigned mentor can respond to this request.');
+      const isAssignedMentor = user.role === 'mentor' && request.mentor_id === user.id;
+      const isAdmin = user.role === 'admin';
+      if (!isAssignedMentor && !isAdmin) {
+        throw new HttpError(403, 'Only the assigned mentor or an admin can respond to this request.');
       }
       if (request.status !== 'pending') {
         throw new HttpError(409, `This request has already been ${request.status}.`);

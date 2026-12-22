@@ -9,7 +9,7 @@ Built with **React 18 + Vite + React Router** on the front end and **Node.js + E
 > **Live demo:** https://unified-mentor-portfolio-review.vercel.app
 > **Source:** https://github.com/suzaldigital-dev/unified-mentor-portfolio-review
 >
-> Sign in with the one-click demo buttons on `/login` (e.g. designer `ananya@unifiedmentor.demo` / `Password123!`, mentor `kavya@unifiedmentor.demo` / `Password123!`, admin `admin@unifiedmentor.demo` / `Admin@12345`).
+> Register from `/login` to create a **student** account. Mentor and admin roles are assigned only by an admin from the admin panel. The seeded platform admin is `admin@unifiedmentor.demo` / `Admin@12345` (override with `ADMIN_EMAIL` / `ADMIN_PASSWORD` before first seed) — no demo accounts are shown on the login page.
 
 ## Quick start
 
@@ -34,16 +34,20 @@ On first start the server automatically creates `server/data/app.db` and seeds d
 npm run seed -- --force
 ```
 
-## Demo accounts
+## Access control & seeded accounts
 
-All demo passwords follow the pattern shown. Use the one-click demo buttons on the sign-in page.
+- **Public registration creates students only.** The sign-up form has no role selector, and the API ignores any injected `role` or mentor-only field. The new account is always stored as a student.
+- **Only admins assign roles.** The admin panel lists every account with its role, lets the admin search all students, mentors and admins, and promote or demote any other account between student, mentor and admin. Admins cannot change their own role, the last admin cannot be demoted, and admin accounts cannot be suspended.
+- **Students see only their own data.** Requests, feedback, portfolio items and alerts are scoped to the signed-in student on the server.
+- **Mentors and admins review projects.** Mentors (for requests assigned to them) and admins can accept/decline requests, write feedback and send alerts to students — for example "Your project has been selected" or "Enhancement needed on your project".
+- **No demo credentials are shown in the UI.** The seeded accounts below exist for local development and evaluation and still require their real passwords. Passwords are hashed with bcrypt.
 
 | Role | Name | Email | Password |
 | --- | --- | --- | --- |
-| Designer | Ananya Sharma (UI/UX) | `ananya@unifiedmentor.demo` | `Password123!` |
-| Designer | Rohan Mehta (Architecture) | `rohan@unifiedmentor.demo` | `Password123!` |
-| Designer | Meera Iyer (Brand/Graphic) | `meera@unifiedmentor.demo` | `Password123!` |
-| Designer | Arjun Verma (Product) | `arjun@unifiedmentor.demo` | `Password123!` |
+| Student | Ananya Sharma (UI/UX) | `ananya@unifiedmentor.demo` | `Password123!` |
+| Student | Rohan Mehta (Architecture) | `rohan@unifiedmentor.demo` | `Password123!` |
+| Student | Meera Iyer (Brand/Graphic) | `meera@unifiedmentor.demo` | `Password123!` |
+| Student | Arjun Verma (Product) | `arjun@unifiedmentor.demo` | `Password123!` |
 | Mentor | Kavya Nair (Product Design) | `kavya@unifiedmentor.demo` | `Password123!` |
 | Mentor | Devang Patel (Architecture) | `devang@unifiedmentor.demo` | `Password123!` |
 | Mentor | Ritu Kapoor (Brand) | `ritu@unifiedmentor.demo` | `Password123!` |
@@ -56,14 +60,14 @@ All demo passwords follow the pattern shown. Use the one-click demo buttons on t
 | Route | Access | What it does |
 | --- | --- | --- |
 | `/` | Public | Marketing landing page with live platform stats, featured mentors and real seeded portfolios |
-| `/login` | Public | Sign in / create account (designer or mentor), inline validation, one-click demo credentials |
-| `/dashboard` | Designer, Mentor | Role-specific dashboard: designer stats, requests, feedback and profile strength; mentor inbox, queue, completed reviews and availability |
-| `/portfolio` | Designer | Portfolio manager: add/edit/delete projects, upload covers, toggle visibility, edit profile, share public link |
+| `/login` | Public | Sign in / create a student account (no role selector, no demo buttons), inline validation |
+| `/dashboard` | Student, Mentor, Admin | Role-specific dashboard: students see their own stats, alerts from mentors, requests, feedback and profile strength; mentors see inbox, queue, completed reviews; admins get a platform summary |
+| `/portfolio` | Student | Portfolio manager: add/edit/delete projects, upload covers, toggle visibility, edit profile, share public link |
 | `/portfolio/u/:userId` | Public | Shareable public portfolio with hero, table of contents and full case-study write-ups |
 | `/mentors` | Public | Mentor directory with search, expertise/availability filters, sorting, profile detail modal and review request CTA |
-| `/requests` | Designer, Mentor | Request list with status filters, new-request modal (multi-project attach, focus areas), detail view with timeline, accept/decline/cancel, follow-ups |
-| `/feedback` | Designer, Mentor | Designer: read structured feedback and rate its quality. Mentor: accepted requests awaiting feedback, write-feedback form, feedback history |
-| `/admin` | Admin | Overview KPIs & charts/activity, user verification/suspension, portfolio flag/hide/delete, feedback hide/restore |
+| `/requests` | Student, Mentor, Admin | Students: requests with filters, new-request modal, detail timeline, cancel, follow-ups. Mentors and admins: accept/decline, write feedback, send alerts ("Project selected" / "Needs enhancement" / general update) |
+| `/feedback` | Student, Mentor, Admin | Students: read structured feedback, rate its quality. Mentors and admins: accepted requests awaiting feedback, write-feedback form, feedback history |
+| `/admin` | Admin | Overview KPIs & charts/activity; full people directory showing admins, mentors and students with search, role promotion/demotion and alerts; portfolio flag/hide/delete; feedback hide/restore |
 
 ## Repository structure
 
@@ -76,7 +80,7 @@ All demo passwords follow the pattern shown. Use the one-click demo buttons on t
 │  │  ├─ api.js             Fetch wrapper with error/field handling
 │  │  ├─ ui.jsx             Design-system primitives (Modal, Toast, Stars, Cover, …)
 │  │  ├─ constants.js       Shared domains, expertise, focus areas, status metadata
-│  │  ├─ styles.css         Custom responsive design system (no UI framework)
+│  │  ├─ studio.css       Studio OS theme system (dark carbon + light mode, components)
 │  │  └─ pages/             Landing, Login, Dashboard, Portfolio, PublicPortfolio,
 │  │                        Mentors, Requests, Feedback, Admin
 │  └─ vite.config.js        Dev proxy: /api + /uploads → localhost:5000
@@ -84,10 +88,10 @@ All demo passwords follow the pattern shown. Use the one-click demo buttons on t
 │  ├─ src/
 │  │  ├─ app.js             Helmet CSP, rate limiting, routes, static SPA serving
 │  │  ├─ db.js              SQLite schema (users, portfolio_items, review_requests,
-│  │  │                     request_items, feedback)
+│  │  │                     request_items, feedback, alerts)
 │  │  ├─ seed.js / covers.js  Demo data and locally generated SVG cover art
 │  │  ├─ middleware/        Auth/RBAC, validation, uploads, errors
-│  │  ├─ routes/            auth, mentors, public, portfolio, requests, feedback, admin
+│  │  ├─ routes/            auth, mentors, public, portfolio, requests, feedback, alerts, admin
 │  │  └─ services/          Mentor directory querying & stats
 │  └─ tests/api.test.js     End-to-end API tests (node:test + supertest)
 ├─ docs/PRD.md              Product requirements document
@@ -105,22 +109,25 @@ All endpoints are prefixed with `/api`. Authentication uses a signed JWT stored 
 | --- | --- | --- |
 | `GET /health` | Public | Liveness check |
 | `GET /public/discover` | Public | Landing stats, featured mentors & portfolios |
-| `POST /auth/register` | Public | Create designer or mentor account (Zod validation, bcrypt hash) |
+| `POST /auth/register` | Public | Create a **student** account only (role is always `designer`; mentor/admin fields ignored; Zod + bcrypt) |
 | `POST /auth/login` / `POST /auth/logout` | Public / Any | Session sign-in / sign-out |
 | `GET /auth/me` | Any | Current session user |
-| `PATCH /auth/profile` | Any | Update own profile fields (role-aware limits) |
+| `PATCH /auth/profile` | Any | Update own profile fields (role cannot be changed) |
 | `GET /mentors`, `GET /mentors/:id` | Public | Directory search/filter/sort and full mentor profile |
-| `GET /portfolio/mine` | Designer | Own projects (incl. private/flagged) |
-| `POST /portfolio`, `PATCH /portfolio/:id`, `DELETE /portfolio/:id` | Designer (owner) | Manage projects; multipart cover upload |
-| `GET /portfolio/public/:userId` | Public | Public projects + review score stats for a designer |
-| `POST /requests` | Designer | Send a review request or follow-up |
-| `GET /requests`, `GET /requests/:id` | Designer/Mentor (own) | List and view request details |
-| `PATCH /requests/:id/status` | Mentor (accept/decline) / Designer (cancel) | State transitions with role checks |
-| `POST /feedback` | Mentor (assigned, accepted request) | Structured feedback; marks request completed |
-| `GET /feedback`, `GET /feedback/:id` | Designer/Mentor (involved) | Feedback list / full feedback |
-| `POST /feedback/:id/rate` | Designer (recipient) | 1–5 quality rating + optional note |
-| `GET /admin/stats`, `/admin/users`, `/admin/portfolio`, `/admin/feedback` | Admin | KPIs, user/portfolio/feedback management lists |
-| `PATCH /admin/users/:id` | Admin | Verify/unverify mentors, suspend/reactivate accounts |
+| `GET /portfolio/mine` | Student | Own projects (incl. private/flagged) |
+| `POST /portfolio`, `PATCH /portfolio/:id`, `DELETE /portfolio/:id` | Student (owner) | Manage projects; multipart cover upload |
+| `GET /portfolio/public/:userId` | Public | Public projects + review score stats for a student |
+| `POST /requests` | Student | Send a review request or follow-up |
+| `GET /requests`, `GET /requests/:id` | Student (own) / Mentor (assigned) / Admin (all) | List and view request details |
+| `PATCH /requests/:id/status` | Mentor (assigned) or Admin (accept/decline) / Student (cancel) | State transitions with role checks |
+| `POST /feedback` | Mentor (assigned, accepted request) or Admin | Structured feedback; marks request completed |
+| `GET /feedback`, `GET /feedback/:id` | Student (own) / Mentor (involved) / Admin (all) | Feedback list / full feedback |
+| `POST /feedback/:id/rate` | Student (recipient) | 1–5 quality rating + optional note |
+| `GET /alerts` | Student (own) / Mentor (sent) / Admin (all) | Alerts inbox/list with unread count |
+| `POST /alerts` | Mentor (linked student/request) or Admin | Send `selected`, `enhancement` or `general` alert to a student |
+| `PATCH /alerts/:id/read`, `POST /alerts/read-all` | Student (own) | Mark alerts as read |
+| `GET /admin/stats`, `/admin/users`, `/admin/portfolio`, `/admin/feedback` | Admin | KPIs, people directory with role counts, portfolio/feedback management lists |
+| `PATCH /admin/users/:id` | Admin | Promote/demote roles (student ↔ mentor ↔ admin), verify/unverify mentors, suspend/reactivate accounts |
 | `PATCH /admin/portfolio/:id`, `DELETE /admin/portfolio/:id` | Admin | Flag/unflag, hide/republish, delete projects |
 | `PATCH /admin/feedback/:id` | Admin | Hide/restore feedback |
 
@@ -144,7 +151,7 @@ Validation errors return `422 { error, fields: { field: message } }`; other erro
 npm test
 ```
 
-`server/tests/api.test.js` runs 7 test groups against an isolated temporary SQLite database and uploads directory covering: public discovery, auth & RBAC, registration validation, portfolio upload/validation/authorisation, the full request → accept → feedback → quality rating → follow-up lifecycle, admin moderation (KPIs, flags, feedback hiding, suspensions), and mentor directory filtering/sorting. All tests pass.
+`server/tests/api.test.js` runs 10 test groups against an isolated temporary SQLite database and uploads directory covering: public discovery, auth & RBAC, registration validation, student-only registration and role-injection resistance, login/session bypass rejection, portfolio upload/validation/authorisation, the full request → accept → feedback → quality rating → follow-up lifecycle, admin moderation (KPIs, searchable role directory, promotion/demotion and self/last-admin guards, admin review + feedback, flags, feedback hiding, suspensions), mentor directory filtering/sorting, and student alerts (send/list/read scoping). All tests pass.
 
 ## Environment variables
 
@@ -156,6 +163,8 @@ npm test
 | `DB_PATH` | `server/data/app.db` | SQLite file path (use a persistent disk in production) |
 | `UPLOADS_DIR` | `server/uploads` | Cover image directory (use a persistent disk in production) |
 | `CLIENT_ORIGIN` | `http://localhost:5173` | Allowed origin for dev CORS/cookies if the client is hosted separately |
+| `ADMIN_EMAIL` | `admin@unifiedmentor.demo` | Seed email for the first admin account (only used when seeding an empty database) |
+| `ADMIN_PASSWORD` | `Admin@12345` | Seed password for the first admin account (override in real deployments) |
 
 See `server/.env.example`.
 
@@ -198,10 +207,10 @@ Then open `http://localhost:5000` (or put a TLS-terminating reverse proxy in fro
 
 ## Design notes
 
-Warm editorial visual language: paper `#F7F3EC`, ink `#221D18`, burnt coral accent `#D9572B`, sage `#2F7D6B`, gold stars. Fraunces (display serif) + Inter (UI sans) loaded from Google Fonts with system fallbacks. Layouts are responsive from 360 px phones to wide desktops, with keyboard-accessible modals, focus-visible rings, ARIA labels/roles on tabs, dialogs, ratings and live regions, and reduced-motion support.
+Studio OS visual language: carbon dark surfaces with an acid-lime accent, mono labels and a display sans; an optional porcelain/electric-cobalt light theme is available from the navbar (persisted in `localStorage` under `um-theme`). Loaded from Google Fonts with system fallbacks. Layouts are responsive from 360 px phones to wide desktops, with keyboard-accessible modals, focus-visible rings, ARIA labels/roles on tabs, dialogs, ratings and live regions, and reduced-motion support.
 
 ## Known limitations / next steps
 
 - SQLite single-file storage is ideal for a demo/small deployment; for multi-instance scale, migrate to PostgreSQL.
-- Email notifications (new request, feedback ready) are not sent — state is shown in-app on dashboards.
+- Email notifications (new request, feedback ready, new alert) are not sent — state is shown in-app on dashboards; the alerts inbox is the in-app notification channel.
 - Payments/scheduling and real-time chat are outside this internship scope.

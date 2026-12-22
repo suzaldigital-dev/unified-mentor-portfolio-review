@@ -1871,6 +1871,45 @@ a.mini-row-title:hover { color: var(--accent-dark); }
   .footer-wordmark { font-size: clamp(30px, 9.4vw, 56px); letter-spacing: -0.065em; }
 }
 
+/* ------------------------------ Alerts & roles ------------------------------ */
+.alerts-panel .alert-list { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.alert-item { display: flex; align-items: flex-start; gap: 12px; padding: 13px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); }
+.alert-item.unread { border-color: var(--accent-line); background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface-2)); }
+.alert-icon { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; background: var(--surface-3); color: var(--ink); border: 1px solid var(--line); }
+.alert-icon.alert-selected { background: var(--success-soft); color: var(--success); border-color: color-mix(in srgb, var(--success) 30%, var(--line)); }
+.alert-icon.alert-enhancement { background: var(--gold-soft); color: var(--gold); border-color: var(--gold-line); }
+.alert-icon.alert-general { background: var(--accent-soft); color: var(--accent-dark); border-color: var(--accent-line); }
+.alert-main { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.alert-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.alert-head strong { font-size: 14px; }
+.alert-main p { margin: 0; font-size: 13px; color: var(--ink-2); line-height: 1.55; overflow-wrap: anywhere; }
+.alert-meta { font-size: 11.5px; color: var(--muted); }
+.alert-unread-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+.alert-preset-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.alert-preset { display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2); font-size: 12px; font-weight: 600; cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease; }
+.alert-preset:hover { border-color: var(--line-strong); }
+.alert-preset.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+.role-summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.role-summary-card { display: flex; align-items: center; gap: 12px; padding: 14px 16px; text-align: left; cursor: pointer; font: inherit; color: inherit; transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease; }
+.role-summary-card:hover { border-color: var(--line-strong); transform: translateY(-1px); }
+.role-summary-card.active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent-line); }
+.role-summary-card > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.role-summary-card strong { font-family: var(--font-display, var(--font-sans)); font-size: 24px; line-height: 1.05; letter-spacing: -0.03em; }
+.role-summary-card small { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; font-family: var(--font-mono); margin-top: 3px; }
+.role-actions { flex-wrap: wrap; justify-content: flex-end; gap: 5px; max-width: 330px; margin-left: auto; }
+
+@media (max-width: 860px) {
+  .role-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .role-summary-grid { grid-template-columns: 1fr; }
+  .alert-item { flex-wrap: wrap; }
+  .alert-item > .btn { margin-left: 48px; }
+  .role-actions { max-width: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

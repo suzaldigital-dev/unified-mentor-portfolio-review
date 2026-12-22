@@ -296,18 +296,19 @@ export default function Feedback() {
 
   const isDesigner = user.role === 'designer';
   const isMentor = user.role === 'mentor';
+  const isReviewer = isMentor || user.role === 'admin';
 
   const load = useCallback(() => {
     setError('');
     const jobs = [api('/feedback')];
-    if (isMentor) jobs.push(api('/requests'));
+    if (isReviewer) jobs.push(api('/requests'));
     Promise.all(jobs)
       .then(([f, r]) => {
         setFeedback(f.feedback);
         if (r) setAccepted(r.requests.filter((x) => x.status === 'accepted'));
       })
       .catch((e) => setError(e.message));
-  }, [isMentor]);
+  }, [isReviewer]);
 
   useEffect(() => {
     load();
@@ -339,20 +340,22 @@ export default function Feedback() {
     <div className="container page-pad">
       <div className="page-head">
         <div>
-          <div className="eyebrow">{isMentor ? 'Mentor feedback' : 'Feedback received'}</div>
-          <h1>{isMentor ? 'Feedback you have shared' : 'Your feedback'}</h1>
+          <div className="eyebrow">{isMentor ? 'Mentor feedback' : user.role === 'admin' ? 'Admin feedback oversight' : 'Feedback received'}</div>
+          <h1>{isMentor ? 'Feedback you have shared' : user.role === 'admin' ? 'Feedback across the platform' : 'Your feedback'}</h1>
           <p className="page-sub">
             {isMentor
-              ? 'Every review you complete lives here, along with how designers rated its quality.'
-              : 'Structured notes from mentors — strengths, a detailed critique, and next steps you can act on this week.'}
+              ? 'Every review you complete lives here, along with how students rated its quality.'
+              : user.role === 'admin'
+                ? 'Review feedback submitted by mentors and admins, and check waiting student requests.'
+                : 'Structured notes from mentors — strengths, a detailed critique, and next steps you can act on this week.'}
           </p>
         </div>
         <div className="page-head-actions">
-          <Link to="/requests" className="btn btn-secondary"><Icon name="inbox" size={16} /> {isMentor ? 'Review requests' : 'All requests'}</Link>
+          <Link to="/requests" className="btn btn-secondary"><Icon name="inbox" size={16} /> {isReviewer ? 'Review requests' : 'All requests'}</Link>
         </div>
       </div>
 
-      {isMentor && accepted.length > 0 && (
+      {isReviewer && accepted.length > 0 && (
         <section className="panel awaiting-panel">
           <div className="panel-head-row">
             <div>
@@ -377,7 +380,7 @@ export default function Feedback() {
         </section>
       )}
 
-      {isMentor && stats && stats.total > 0 && (
+      {isReviewer && stats && stats.total > 0 && (
         <div className="fb-summary">
           <div className="fb-summary-card">
             <span className="stat-icon sage"><Icon name="message" size={19} /></span>
@@ -396,10 +399,10 @@ export default function Feedback() {
       {feedback.length === 0 ? (
         <EmptyState
           icon="message"
-          title={isMentor ? 'You have not shared feedback yet' : 'No feedback yet'}
+          title={isReviewer ? 'No feedback has been shared yet' : 'No feedback yet'}
           text={
-            isMentor
-              ? 'Accept a request from your queue, then write structured feedback. It will be saved here for your records.'
+            isReviewer
+              ? 'Accept a request from the review queue, then write structured feedback. It will be saved here for your records.'
               : 'Once a mentor completes your review, their feedback will appear here. You can then rate its quality and request a follow-up.'
           }
           action={

@@ -9,7 +9,9 @@ const DAY = 24 * 60 * 60 * 1000;
 const daysAgo = (n) => new Date(Date.now() - n * DAY).toISOString();
 
 const DESIGNER_PASSWORD = 'Password123!';
-const ADMIN_PASSWORD = 'Admin@12345';
+// The seeded admin credentials can be overridden per deployment via environment variables.
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@unifiedmentor.demo';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'Admin@12345';
 
 function writeSeedCovers() {
   const dir = path.join(uploadsDir, 'seed');
@@ -26,8 +28,8 @@ function seedDatabase({ force = false } = {}) {
   writeSeedCovers();
 
   if (force) {
-    db.exec('DELETE FROM feedback; DELETE FROM request_items; DELETE FROM review_requests; DELETE FROM portfolio_items; DELETE FROM users;');
-    db.exec("DELETE FROM sqlite_sequence WHERE name IN ('feedback','review_requests','portfolio_items','users');");
+    db.exec('DELETE FROM alerts; DELETE FROM feedback; DELETE FROM request_items; DELETE FROM review_requests; DELETE FROM portfolio_items; DELETE FROM users;');
+    db.exec("DELETE FROM sqlite_sequence WHERE name IN ('alerts','feedback','review_requests','portfolio_items','users');");
   }
 
   const memberHash = bcrypt.hashSync(DESIGNER_PASSWORD, 10);
@@ -113,7 +115,7 @@ function seedDatabase({ force = false } = {}) {
       portfolio_url: '', linkedin_url: '', verified: 1, days: 50,
     },
     {
-      id: 10, name: 'Suzal Grover', email: 'admin@unifiedmentor.demo', role: 'admin', title: 'Founder & Platform Admin',
+      id: 10, name: 'Suzal Grover', email: ADMIN_EMAIL, role: 'admin', title: 'Founder & Platform Admin',
       bio: 'Admin account for the Portfolio Review & Creative Mentorship Platform.', location: 'Remote', exp: 0,
       skills: '', expertise: '', company: 'Unified Mentor', portfolio_url: '', linkedin_url: '', verified: 1, days: 60,
     },
@@ -275,6 +277,36 @@ function seedDatabase({ force = false } = {}) {
       5, 'Direct, fair and very helpful. The journey-map suggestion is exactly what was missing.', daysAgo(4), daysAgo(4)
     );
 
+    const insertAlert = db.prepare(
+      `INSERT INTO alerts (student_id, sender_id, request_id, type, title, message, is_read, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    );
+    const alerts = [
+      {
+        student: 1, sender: 5, request: 1, type: 'selected', read: 1, days: 4,
+        title: 'Your project has been selected',
+        message: 'Congratulations! MediTrack has been selected as a featured case study for the next mentorship showcase. Keep your case study updated.',
+      },
+      {
+        student: 1, sender: 5, request: 1, type: 'enhancement', read: 0, days: 2,
+        title: 'Enhancement needed on MediTrack',
+        message: 'Please add the measured outcome (4 min 10 s to 1 min 45 s) to the opening screen and compress the wireframe spreads into one selected-decisions page.',
+      },
+      {
+        student: 4, sender: 8, request: 4, type: 'enhancement', read: 0, days: 1,
+        title: 'Enhancement needed on FinLit',
+        message: 'Your FinLit case study needs a clearer research summary and a short note on the accessibility decisions before it is ready for review.',
+      },
+      {
+        student: 3, sender: 7, request: 3, type: 'selected', read: 1, days: 7,
+        title: 'Your project has been selected',
+        message: 'Kalakari has been selected for the brand identity showcase. Wonderful work on the wordmark and packaging system.',
+      },
+    ];
+    for (const a of alerts) {
+      insertAlert.run(a.student, a.sender, a.request, a.type, a.title, a.message, a.read, daysAgo(a.days));
+    }
+
     db.exec('COMMIT');
   } catch (err) {
     db.exec('ROLLBACK');
@@ -290,4 +322,4 @@ if (require.main === module) {
   console.log(seeded ? 'Database seeded successfully with demo data.' : 'Database already has data. Use "npm run seed -- --force" to reset it.');
 }
 
-module.exports = { seedDatabase, DESIGNER_PASSWORD, ADMIN_PASSWORD };
+module.exports = { seedDatabase, DESIGNER_PASSWORD, ADMIN_EMAIL, ADMIN_PASSWORD };
