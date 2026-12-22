@@ -77,8 +77,7 @@ export default function Landing() {
               Your work deserves a <em>second pair of eyes.</em>
             </h1>
             <p className="hero-lead">
-              Upload your portfolio, get matched with industry professionals, and receive structured feedback that turns student projects into
-              interview-ready case studies.
+              Upload real case studies, get matched with people who have shipped the work, and receive structured notes that turn student projects into portfolios hiring managers remember.
             </p>
             <div className="hero-cta">
               <Link to={startLink} className="btn btn-primary btn-lg">
@@ -106,6 +105,12 @@ export default function Landing() {
                   )}
                 </span>
               </div>
+            </div>
+            <div className="hero-maker">
+              <span className="maker-mark" aria-hidden="true">SG</span>
+              <span>
+                Concept, design &amp; build by <strong>Suzal Grover</strong>
+              </span>
             </div>
           </div>
 
@@ -243,9 +248,9 @@ export default function Landing() {
       <section className="section container">
         <div className="section-heading">
           <div>
-            <div className="eyebrow">Real portfolios, not placeholders</div>
-            <h2>Work currently being reviewed on Unified Mentor.</h2>
-            <p>Each project below is a complete case study from a designer or architect on the platform — open one and read the full story.</p>
+            <div className="eyebrow">Inside the studio</div>
+            <h2>Case studies in progress, right now.</h2>
+            <p>Every project below is a complete case study published by a designer or architect on the platform — open one and read the full story.</p>
           </div>
         </div>
         {error && <p className="error-note">{error}</p>}
@@ -278,8 +283,9 @@ export default function Landing() {
         <div className="container">
           <div className="section-heading centered">
             <div>
-              <div className="eyebrow">What designers say</div>
+              <div className="eyebrow">Notes from the studio · curated by Suzal Grover</div>
               <h2>Feedback that changes the work.</h2>
+              <p>What designers took away from their reviews — in their own words.</p>
             </div>
           </div>
           <div className="quote-grid">

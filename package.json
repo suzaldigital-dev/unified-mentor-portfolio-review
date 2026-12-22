@@ -2,6 +2,7 @@
   "name": "unified-mentor-portfolio-review",
   "version": "1.0.0",
   "private": true,
+  "author": "Suzal Grover",
   "description": "Portfolio Review & Creative Mentorship Platform — Unified Mentor internship project",
   "scripts": {
     "install:all": "npm install && npm --prefix server install && npm --prefix client install",

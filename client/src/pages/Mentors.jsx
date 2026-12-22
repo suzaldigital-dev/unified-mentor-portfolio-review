@@ -109,7 +109,7 @@ export default function Mentors() {
           <Icon name="search" size={18} />
           <input
             type="search"
-            placeholder="Search by name, skill, company or city…"
+            placeholder="Search by name, skill, studio or city…"
             aria-label="Search mentors"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -171,7 +171,7 @@ export default function Mentors() {
                   <Avatar name={m.name} size={60} />
                   <div>
                     <h3>
-                      {m.name} {m.isVerified && <span className="verified" title="Verified by Unified Mentor admin"><Icon name="check" size={11} /></span>}
+                      {m.name} {m.isVerified && <span className="verified" title="Verified by Unified Mentor"><Icon name="check" size={11} /></span>}
                     </h3>
                     <p>{m.title}{m.company ? ` · ${m.company}` : ''}</p>
                     <span className="mentor-loc"><Icon name="pin" size={13} /> {m.location || 'Remote'} · {m.experienceYears} yrs experience</span>

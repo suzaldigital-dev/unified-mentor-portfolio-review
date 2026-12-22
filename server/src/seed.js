@@ -113,7 +113,7 @@ function seedDatabase({ force = false } = {}) {
       portfolio_url: '', linkedin_url: '', verified: 1, days: 50,
     },
     {
-      id: 10, name: 'Unified Mentor Admin', email: 'admin@unifiedmentor.demo', role: 'admin', title: 'Platform Administrator',
+      id: 10, name: 'Suzal Grover', email: 'admin@unifiedmentor.demo', role: 'admin', title: 'Founder & Platform Admin',
       bio: 'Admin account for the Portfolio Review & Creative Mentorship Platform.', location: 'Remote', exp: 0,
       skills: '', expertise: '', company: 'Unified Mentor', portfolio_url: '', linkedin_url: '', verified: 1, days: 60,
     },

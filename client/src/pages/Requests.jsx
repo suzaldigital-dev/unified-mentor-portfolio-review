@@ -135,8 +135,8 @@ function NewRequestModal({ onClose, mentors, items, initial = {}, followUpReques
           </p>
         )}
 
-        <Field label="Request title" htmlFor="nr-title" error={errors.title} hint="A clear title helps your mentor triage — e.g. “Portfolio review for MediTrack case study”." required>
-          <input id="nr-title" value={title} onChange={(e) => { setTitle(e.target.value); setErrors((p) => ({ ...p, title: undefined })); }} placeholder="What would you like reviewed?" />
+        <Field label="Request title" htmlFor="nr-title" error={errors.title} hint="Name the project and the decision you want a second opinion on." required>
+          <input id="nr-title" value={title} onChange={(e) => { setTitle(e.target.value); setErrors((p) => ({ ...p, title: undefined })); }} placeholder="MediTrack case study — is the research doing enough work?" />
         </Field>
 
         <Field label="What should your mentor focus on?" error={errors.focusAreas} hint="Pick up to 5 areas. Optional, but it sharpens the feedback.">
@@ -150,7 +150,7 @@ function NewRequestModal({ onClose, mentors, items, initial = {}, followUpReques
         </Field>
 
         <Field label="Message to your mentor" htmlFor="nr-message" error={errors.message} hint="Tell them where you are in the process, what you are unsure about, and what kind of advice would help most." required>
-          <textarea id="nr-message" rows="4" value={message} onChange={(e) => { setMessage(e.target.value); setErrors((p) => ({ ...p, message: undefined })); }} placeholder="e.g. I'm applying for product design internships and this is the first project in my portfolio. I'm not sure the research section is doing enough work…" />
+          <textarea id="nr-message" rows="4" value={message} onChange={(e) => { setMessage(e.target.value); setErrors((p) => ({ ...p, message: undefined })); }} placeholder="I'm applying for product design internships and MediTrack is the first project in my portfolio. I'd love an honest read on whether the research section earns its place — and where the case study loses momentum." />
         </Field>
 
         <Field label="Attach projects from your portfolio" error={errors.portfolioItemIds} hint="Up to 6 projects. Mentors will see these projects along with your message." required>

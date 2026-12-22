@@ -9,13 +9,14 @@
 | Project title | Unified Mentor — Portfolio Review & Creative Mentorship Platform |
 | Project category | Industry internship project (web application) |
 | Domain | EdTech · Creative careers · Mentorship |
-| Submitted by | ______________________________ (Intern) |
+| Designed & built by | **Suzal Grover** (concept, interface design & full-stack build) |
+| Submitted by | Suzal Grover (Intern) |
 | Submitted to | Unified Mentor |
 | Technology stack | React 18, Vite, React Router, custom CSS · Node.js 22+, Express, `node:sqlite`, Zod, JWT, bcrypt, Multer |
 | Application version | 1.0.0 |
 | Report version | 1.0 |
 | Date of report | 21 December 2026 |
-| Current status | Feature-complete MVP — 7/7 automated API test groups passing, production build verified, running locally at `http://localhost:5000` |
+| Current status | Feature-complete MVP — 7/7 automated API test groups passing, production build verified, live on Vercel at https://unified-mentor-portfolio-review.vercel.app |
 
 ---
 
@@ -979,7 +980,7 @@ From an engineering perspective, the system meets its objectives: secure authent
 | Mentor | Ritu Kapoor (Brand & Art Direction) | `ritu@unifiedmentor.demo` | `Password123!` |
 | Mentor | Sameer Khan (UX Research) | `sameer@unifiedmentor.demo` | `Password123!` |
 | Mentor | Neha Joshi (Design Education) | `neha@unifiedmentor.demo` | `Password123!` |
-| Admin | Unified Mentor Admin | `admin@unifiedmentor.demo` | `Admin@12345` |
+| Admin | Suzal Grover (Platform Admin) | `admin@unifiedmentor.demo` | `Admin@12345` |
 
 The sign-in page provides one-click fill buttons for one account from each role (Ananya, Kavya, Admin).
 

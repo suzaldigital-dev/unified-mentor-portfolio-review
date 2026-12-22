@@ -122,16 +122,16 @@ function WriteFeedbackModal({ requestId, onClose, onSubmitted }) {
           </Field>
 
           <Field label="What's working well" htmlFor="fb-strengths" error={errors.strengths} hint="Be specific — name the screens, decisions or story choices that land." required>
-            <textarea id="fb-strengths" rows="3" value={form.strengths} onChange={(e) => set('strengths', e.target.value)} placeholder="e.g. Your problem framing is sharp — starting from six clinic visits makes the rest of the case study easy to trust." />
+            <textarea id="fb-strengths" rows="3" value={form.strengths} onChange={(e) => set('strengths', e.target.value)} placeholder="Your problem framing is sharp — opening with six clinic visits makes the rest of the case study easy to trust." />
           </Field>
           <Field label="What could be stronger" htmlFor="fb-comments" error={errors.comments} hint="Detailed critique: where does the work lose you, and why?" required>
-            <textarea id="fb-comments" rows="5" value={form.comments} onChange={(e) => set('comments', e.target.value)} placeholder="e.g. The middle screens repeat the same wireframe idea; lead with the outcome instead and tighten each screen to one point…" />
+            <textarea id="fb-comments" rows="5" value={form.comments} onChange={(e) => set('comments', e.target.value)} placeholder="The middle screens repeat one wireframe idea. Lead with the outcome, then give each screen a single job to do." />
           </Field>
           <Field label="Actionable next steps" htmlFor="fb-suggestions" error={errors.suggestions} hint="Concrete changes the designer can make before their next application." required>
-            <textarea id="fb-suggestions" rows="3" value={form.suggestions} onChange={(e) => set('suggestions', e.target.value)} placeholder="e.g. Rewrite the opening to state problem + role + outcome in under 40 words…" />
+            <textarea id="fb-suggestions" rows="3" value={form.suggestions} onChange={(e) => set('suggestions', e.target.value)} placeholder="Rewrite the opening to name the problem, your role and the result in two sentences — then cut anything that doesn't move that story forward." />
           </Field>
           <Field label="Recommended resources" htmlFor="fb-resources" error={errors.resources} hint="Optional — books, articles, portfolios or tools that would help.">
-            <textarea id="fb-resources" rows="2" value={form.resources} onChange={(e) => set('resources', e.target.value)} placeholder="e.g. Refactoring UI (hierarchy chapters), UX Collective case study guides…" />
+            <textarea id="fb-resources" rows="2" value={form.resources} onChange={(e) => set('resources', e.target.value)} placeholder="Optional — Refactoring UI, UX Collective case-study guides, or a portfolio you think nails this." />
           </Field>
         </form>
       )}

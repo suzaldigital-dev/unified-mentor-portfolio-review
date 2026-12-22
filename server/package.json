@@ -2,6 +2,7 @@
   "name": "portfolio-review-server",
   "version": "1.0.0",
   "private": true,
+  "author": "Suzal Grover",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",

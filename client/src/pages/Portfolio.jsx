@@ -134,7 +134,7 @@ function ProjectFormModal({ open, onClose, editing, onSaved }) {
         <ErrorNote>{general}</ErrorNote>
         <div className="form-row">
           <Field label="Project title" htmlFor="pf-title" error={errors.title} required className="span-2">
-            <input id="pf-title" placeholder="e.g. MediTrack — clinic visits, without the wait" value={form.title} onChange={(e) => set('title', e.target.value)} />
+            <input id="pf-title" placeholder="MediTrack — clinic visits, without the wait" value={form.title} onChange={(e) => set('title', e.target.value)} />
           </Field>
         </div>
         <div className="form-row three">
@@ -144,26 +144,26 @@ function ProjectFormModal({ open, onClose, editing, onSaved }) {
               {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </Field>
-          <Field label="Year" htmlFor="pf-year" error={errors.year} hint="e.g. 2025">
+          <Field label="Year" htmlFor="pf-year" error={errors.year} hint="The year you finished or shipped it.">
             <input id="pf-year" placeholder="2025" value={form.year} onChange={(e) => set('year', e.target.value)} />
           </Field>
-          <Field label="Duration" htmlFor="pf-duration" error={errors.duration} hint="e.g. 6 weeks">
+          <Field label="Duration" htmlFor="pf-duration" error={errors.duration} hint="From first brief to final hand-off.">
             <input id="pf-duration" placeholder="6 weeks" value={form.duration} onChange={(e) => set('duration', e.target.value)} />
           </Field>
         </div>
         <Field label="Description" htmlFor="pf-desc" error={errors.description} hint="Context, your role, the process and the outcome. Specific case studies get better feedback." required>
-          <textarea id="pf-desc" rows="5" placeholder="What was the brief? What did you research or explore? What changed as a result?" value={form.description} onChange={(e) => set('description', e.target.value)} />
+          <textarea id="pf-desc" rows="5" placeholder="Set the scene: the brief, who it was for, what you tested, and what changed because of your work." value={form.description} onChange={(e) => set('description', e.target.value)} />
         </Field>
         <div className="form-row">
-          <Field label="Your role" htmlFor="pf-role" error={errors.role} hint="e.g. Product Designer · Self-initiated">
-            <input id="pf-role" placeholder="Lead Designer" value={form.role} onChange={(e) => set('role', e.target.value)} />
+          <Field label="Your role" htmlFor="pf-role" error={errors.role} hint="Your actual seat on the project — solo, lead or collaborator.">
+            <input id="pf-role" placeholder="Lead product designer" value={form.role} onChange={(e) => set('role', e.target.value)} />
           </Field>
-          <Field label="Tools & methods" htmlFor="pf-tools" error={errors.tools} hint="Comma separated">
-            <input id="pf-tools" placeholder="Figma, Maze, Illustrator" value={form.tools} onChange={(e) => set('tools', e.target.value)} />
+          <Field label="Tools & methods" htmlFor="pf-tools" error={errors.tools} hint="Comma separated — the things you actually reached for.">
+            <input id="pf-tools" placeholder="Figma, Maze, FigJam" value={form.tools} onChange={(e) => set('tools', e.target.value)} />
           </Field>
         </div>
-        <Field label="Live project / case-study link" htmlFor="pf-url" error={errors.projectUrl} hint="Optional external link (Behance, Notion, Figma, live site…)">
-          <input id="pf-url" placeholder="https://" value={form.projectUrl} onChange={(e) => set('projectUrl', e.target.value)} />
+        <Field label="Live project / case-study link" htmlFor="pf-url" error={errors.projectUrl} hint="Optional external link (Behance, Notion, Figma, live site…).">
+          <input id="pf-url" placeholder="https://behance.net/ananya/meditrack" value={form.projectUrl} onChange={(e) => set('projectUrl', e.target.value)} />
         </Field>
 
         <Field label="Cover image" error={errors.cover} hint="JPG, PNG, WebP or GIF up to 5 MB. A designed cover makes your portfolio scannable.">
@@ -276,7 +276,7 @@ function ProfileFormModal({ open, onClose, user, onSaved }) {
             <input id="pr-name" value={form.name || ''} onChange={(e) => set('name', e.target.value)} />
           </Field>
           <Field label="Headline / role" htmlFor="pr-title" error={errors.title} required>
-            <input id="pr-title" placeholder="e.g. UI/UX Designer" value={form.title || ''} onChange={(e) => set('title', e.target.value)} />
+            <input id="pr-title" placeholder="Product Designer · Fintech" value={form.title || ''} onChange={(e) => set('title', e.target.value)} />
           </Field>
         </div>
         <div className="form-row three">
@@ -290,21 +290,21 @@ function ProfileFormModal({ open, onClose, user, onSaved }) {
             <input id="pr-exp" type="number" min="0" max="60" value={form.experienceYears ?? ''} onChange={(e) => set('experienceYears', e.target.value)} />
           </Field>
           <Field label="Location" htmlFor="pr-loc" error={errors.location}>
-            <input id="pr-loc" placeholder="City" value={form.location || ''} onChange={(e) => set('location', e.target.value)} />
+            <input id="pr-loc" placeholder="Bengaluru, India" value={form.location || ''} onChange={(e) => set('location', e.target.value)} />
           </Field>
         </div>
         <Field label="Skills" htmlFor="pr-skills" error={errors.skills} hint="Comma separated">
-          <input id="pr-skills" placeholder="Figma, User Research, Prototyping" value={form.skills || ''} onChange={(e) => set('skills', e.target.value)} />
+          <input id="pr-skills" placeholder="Figma, Design Systems, Prototyping" value={form.skills || ''} onChange={(e) => set('skills', e.target.value)} />
         </Field>
         <Field label="Bio" htmlFor="pr-bio" error={errors.bio} hint="What kind of designer are you, and what are you working toward?">
-          <textarea id="pr-bio" rows="3" value={form.bio || ''} onChange={(e) => set('bio', e.target.value)} />
+          <textarea id="pr-bio" rows="3" placeholder="I turn messy public-service journeys into calm, obvious interfaces — currently looking for a product design internship." value={form.bio || ''} onChange={(e) => set('bio', e.target.value)} />
         </Field>
         <div className="form-row">
           <Field label="Portfolio link" htmlFor="pr-url" error={errors.portfolioUrl}>
-            <input id="pr-url" placeholder="https://" value={form.portfolioUrl || ''} onChange={(e) => set('portfolioUrl', e.target.value)} />
+            <input id="pr-url" placeholder="https://ananya.design" value={form.portfolioUrl || ''} onChange={(e) => set('portfolioUrl', e.target.value)} />
           </Field>
           <Field label="LinkedIn" htmlFor="pr-linkedin" error={errors.linkedinUrl}>
-            <input id="pr-linkedin" placeholder="https://linkedin.com/in/…" value={form.linkedinUrl || ''} onChange={(e) => set('linkedinUrl', e.target.value)} />
+            <input id="pr-linkedin" placeholder="https://linkedin.com/in/ananya-sharma" value={form.linkedinUrl || ''} onChange={(e) => set('linkedinUrl', e.target.value)} />
           </Field>
         </div>
       </form>

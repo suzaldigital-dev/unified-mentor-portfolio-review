@@ -7,6 +7,7 @@
 | Tech stack | React 18, Vite, React Router, custom CSS; Node.js 22, Express, `node:sqlite`, Zod, JWT + bcrypt, Multer |
 | Status | Feature-complete MVP, tested and running locally |
 | Owner | Unified Mentor (project allotted to the intern) |
+| Designed & built by | Suzal Grover (concept, interface design & full-stack build) |
 
 ---
 

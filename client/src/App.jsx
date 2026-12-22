@@ -13,6 +13,7 @@ import Feedback from './pages/Feedback.jsx';
 import Admin from './pages/Admin.jsx';
 
 const ROLE_LABEL = { designer: 'Designer', mentor: 'Mentor', admin: 'Admin' };
+const PORTFOLIO_SOURCE = 'https://github.com/suzaldigital-dev/unified-mentor-portfolio-review';
 
 function navLinksFor(user) {
   if (!user) {
@@ -41,7 +42,7 @@ function navLinksFor(user) {
   ];
 }
 
-function Navbar() {
+function Navbar({ theme, onToggleTheme }) {
   const { user, loading, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -78,7 +79,7 @@ function Navbar() {
           </span>
           <span className="brand-text">
             <strong>Unified Mentor</strong>
-            <small>Portfolio Review &amp; Mentorship</small>
+            <small>Portfolio atelier</small>
           </span>
         </Link>
 
@@ -94,13 +95,22 @@ function Navbar() {
                 Sign in
               </Link>
               <Link to="/login?mode=register" className="btn btn-primary btn-sm">
-                Join free
+                Start free
               </Link>
             </div>
           )}
         </nav>
 
         <div className="header-actions">
+          <button
+            type="button"
+            className="theme-toggle"
+            onClick={onToggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+          >
+            <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={17} />
+          </button>
           {loading ? (
             <span className="header-skel" aria-hidden="true" />
           ) : user ? (
@@ -144,7 +154,7 @@ function Navbar() {
                 Sign in
               </Link>
               <Link to="/login?mode=register" className="btn btn-primary btn-sm hide-sm">
-                Join free
+                Start free <Icon name="arrowRight" size={14} />
               </Link>
             </>
           )}
@@ -165,24 +175,75 @@ function Navbar() {
 
 function Footer() {
   const { user } = useAuth();
+  const year = new Date().getFullYear();
+  const scrollTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+
   return (
     <footer className="site-footer">
-      <div className="container footer-inner">
-        <div className="footer-brand">
-          <span className="brand-mark small">
-            <Icon name="logo" size={26} />
-          </span>
-          <div>
-            <strong>Unified Mentor</strong>
-            <p>Portfolio Review &amp; Creative Mentorship Platform — internship project build.</p>
+      <div className="container">
+        <div className="footer-top">
+          <div className="footer-brand-col">
+            <Link to={user ? '/dashboard' : '/'} className="brand footer-brand-link" aria-label="Unified Mentor home">
+              <span className="brand-mark">
+                <Icon name="logo" size={34} />
+              </span>
+              <span className="brand-text">
+                <strong>Unified Mentor</strong>
+                <small>Portfolio atelier</small>
+              </span>
+            </Link>
+            <p className="footer-tagline">
+              A sharper, quieter way to put your work in front of people who know what they are looking at — and get notes you can actually use.
+            </p>
+            <div className="footer-credit">
+              <span className="footer-credit-mark" aria-hidden="true">SG</span>
+              <div>
+                <span>Concept · Interface · Full-stack build</span>
+                <strong>Suzal Grover</strong>
+              </div>
+              <a className="footer-credit-link" href={PORTFOLIO_SOURCE} target="_blank" rel="noreferrer noopener">
+                View source <Icon name="external" size={12} />
+              </a>
+            </div>
+          </div>
+
+          <div className="footer-cols">
+            <div className="footer-col">
+              <span className="footer-col-title">Platform</span>
+              <Link to="/mentors">Browse mentors</Link>
+              <Link to={user ? '/dashboard' : '/login'}>Dashboard</Link>
+              <Link to={user ? '/requests' : '/login?mode=register&role=designer'}>Portfolio review</Link>
+              <Link to="/login?mode=register&role=mentor">Become a mentor</Link>
+            </div>
+            <div className="footer-col">
+              <span className="footer-col-title">Disciplines</span>
+              <span>UI/UX &amp; Product</span>
+              <span>Architecture</span>
+              <span>Brand &amp; Graphic</span>
+              <span>Illustration &amp; Editorial</span>
+            </div>
+            <div className="footer-col">
+              <span className="footer-col-title">The build</span>
+              <span>React 18 · Vite</span>
+              <span>Node.js · Express</span>
+              <span>SQLite · JWT sessions</span>
+              <span>Deployed on Vercel</span>
+            </div>
           </div>
         </div>
-        <div className="footer-links">
-          <Link to="/mentors">Mentors</Link>
-          <Link to="/login">Sign in</Link>
-          {user && <Link to="/dashboard">Dashboard</Link>}
+
+        <div className="footer-wordmark" aria-hidden="true">
+          <span className="wordmark-text">UNIFIED <span className="outline">MENTOR</span></span>
+          <span>®</span>
         </div>
-        <p className="footer-copy">© {new Date().getFullYear()} Unified Mentor · Built for aspiring designers, architects &amp; creatives.</p>
+
+        <div className="footer-bottom">
+          <span>© {year} Unified Mentor. Demo build — no real payments or production data.</span>
+          <span>Designed &amp; built by <strong>Suzal Grover</strong></span>
+          <button type="button" className="footer-top-btn" onClick={scrollTop}>
+            Back to top <Icon name="arrowUp" size={12} />
+          </button>
+        </div>
       </div>
     </footer>
   );
@@ -203,14 +264,38 @@ function Protected({ roles, children }) {
 export default function App() {
   const location = useLocation();
   const isLogin = location.pathname === '/login';
+  const [theme, setTheme] = useState(() => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'));
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      window.localStorage.setItem('um-theme', theme);
+    } catch {
+      /* private browsing — theme still applies for this session */
+    }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', theme === 'light' ? '#f1f3ef' : '#07090c');
+  }, [theme]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
   }, [location.pathname]);
 
+  const toggleTheme = () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
+
   return (
     <div className="app-shell">
-      <Navbar />
+      <div className="studio-bar">
+        <div className="container studio-bar-inner">
+          <span className="studio-bar-note">
+            <span className="live-dot" aria-hidden="true" /> Portfolio review &amp; creative mentorship
+          </span>
+          <span className="studio-bar-credit">
+            Crafted by <strong>Suzal Grover</strong>
+          </span>
+        </div>
+      </div>
+      <Navbar theme={theme} onToggleTheme={toggleTheme} />
       <main className={cx('app-main', isLogin && 'login-main')}>
         <Routes>
           <Route path="/" element={<Landing />} />

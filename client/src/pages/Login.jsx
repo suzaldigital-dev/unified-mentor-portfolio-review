@@ -7,7 +7,7 @@ import { ErrorNote, Field, Icon, useToast, cx } from '../ui.jsx';
 const DEMO_ACCOUNTS = [
   { label: 'Designer demo', sub: 'Ananya Sharma', email: 'ananya@unifiedmentor.demo', password: 'Password123!', tone: 'coral' },
   { label: 'Mentor demo', sub: 'Kavya Nair', email: 'kavya@unifiedmentor.demo', password: 'Password123!', tone: 'sage' },
-  { label: 'Admin demo', sub: 'Platform admin', email: 'admin@unifiedmentor.demo', password: 'Admin@12345', tone: 'ink' },
+  { label: 'Admin demo', sub: 'Suzal Grover · platform admin', email: 'admin@unifiedmentor.demo', password: 'Admin@12345', tone: 'ink' },
 ];
 
 const EMPTY_REGISTER = {
@@ -166,7 +166,13 @@ export default function Login() {
             </ul>
             <div className="login-aside-quote">
               <p>“The note about leading with the outcome changed how I structured my whole case study.”</p>
-              <span>Ananya Sharma · UI/UX Designer</span>
+              <span>Ananya Sharma · UI/UX Designer, Pune</span>
+            </div>
+            <div className="login-aside-maker">
+              <span className="maker-mark" aria-hidden="true">SG</span>
+              <span>
+                Platform concept, design &amp; build by <strong>Suzal Grover</strong>
+              </span>
             </div>
           </div>
         </aside>
@@ -190,11 +196,11 @@ export default function Login() {
                 </div>
                 <ErrorNote>{generalError}</ErrorNote>
                 <Field label="Email address" htmlFor="login-email" error={errors.email} required>
-                  <input id="login-email" name="email" type="email" autoComplete="email" placeholder="you@example.com" value={loginForm.email} onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })} />
+                  <input id="login-email" name="email" type="email" autoComplete="email" placeholder="ananya@studio.in" value={loginForm.email} onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })} />
                 </Field>
                 <Field label="Password" htmlFor="login-password" error={errors.password} required>
                   <div className="input-with-btn">
-                    <input id="login-password" name="password" type={showPw ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter your password" value={loginForm.password} onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })} />
+                    <input id="login-password" name="password" type={showPw ? 'text' : 'password'} autoComplete="current-password" placeholder="Your account password" value={loginForm.password} onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })} />
                     <button type="button" className="input-btn" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? 'Hide password' : 'Show password'}>
                       <Icon name={showPw ? 'eyeOff' : 'eye'} size={18} />
                     </button>
@@ -239,17 +245,17 @@ export default function Login() {
 
                 <div className="form-row">
                   <Field label="Full name" htmlFor="reg-name" error={errors.name} required>
-                    <input id="reg-name" name="name" autoComplete="name" placeholder="e.g. Ananya Sharma" value={regForm.name} onChange={(e) => setReg('name', e.target.value)} />
+                    <input id="reg-name" name="name" autoComplete="name" placeholder="Ananya Sharma" value={regForm.name} onChange={(e) => setReg('name', e.target.value)} />
                   </Field>
                   <Field label="Email address" htmlFor="reg-email" error={errors.email} required>
-                    <input id="reg-email" name="email" type="email" autoComplete="email" placeholder="you@example.com" value={regForm.email} onChange={(e) => setReg('email', e.target.value)} />
+                    <input id="reg-email" name="email" type="email" autoComplete="email" placeholder="ananya@studio.in" value={regForm.email} onChange={(e) => setReg('email', e.target.value)} />
                   </Field>
                 </div>
 
                 <div className="form-row">
                   <Field label="Password" htmlFor="reg-password" error={errors.password} hint="8+ characters with upper, lower and a number." required>
                     <div className="input-with-btn">
-                      <input id="reg-password" name="new-password" type={showPw ? 'text' : 'password'} autoComplete="new-password" placeholder="Create a strong password" value={regForm.password} onChange={(e) => setReg('password', e.target.value)} />
+                      <input id="reg-password" name="new-password" type={showPw ? 'text' : 'password'} autoComplete="new-password" placeholder="At least 8 characters, with a number" value={regForm.password} onChange={(e) => setReg('password', e.target.value)} />
                       <button type="button" className="input-btn" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? 'Hide password' : 'Show password'}>
                         <Icon name={showPw ? 'eyeOff' : 'eye'} size={18} />
                       </button>
@@ -264,42 +270,42 @@ export default function Login() {
                         ))}
                       </select>
                     ) : (
-                      <input id="reg-exp" type="number" min="0" max="60" placeholder="e.g. 8" value={regForm.experienceYears} onChange={(e) => setReg('experienceYears', e.target.value)} />
+                      <input id="reg-exp" type="number" min="0" max="60" placeholder="7" value={regForm.experienceYears} onChange={(e) => setReg('experienceYears', e.target.value)} />
                     )}
                   </Field>
                 </div>
 
                 <div className="form-row">
                   <Field label={regForm.role === 'designer' ? 'Headline / current role' : 'Current role'} htmlFor="reg-title" error={errors.title} required>
-                    <input id="reg-title" placeholder={regForm.role === 'designer' ? 'e.g. UI/UX Designer' : 'e.g. Senior Product Designer'} value={regForm.title} onChange={(e) => setReg('title', e.target.value)} />
+                    <input id="reg-title" placeholder={regForm.role === 'designer' ? 'Product Designer · Fintech' : 'Design Director · Studio Aangan'} value={regForm.title} onChange={(e) => setReg('title', e.target.value)} />
                   </Field>
                   <Field label="Location" htmlFor="reg-location" error={errors.location}>
-                    <input id="reg-location" placeholder="e.g. Pune" value={regForm.location} onChange={(e) => setReg('location', e.target.value)} />
+                    <input id="reg-location" placeholder="Bengaluru, India" value={regForm.location} onChange={(e) => setReg('location', e.target.value)} />
                   </Field>
                 </div>
 
                 {regForm.role === 'designer' ? (
                   <>
                     <div className="form-row">
-                      <Field label="Skills" htmlFor="reg-skills" error={errors.skills} hint="Comma separated, e.g. Figma, User Research, Prototyping">
-                        <input id="reg-skills" placeholder="Figma, User Research, Prototyping" value={regForm.skills} onChange={(e) => setReg('skills', e.target.value)} />
+                      <Field label="Skills" htmlFor="reg-skills" error={errors.skills} hint="Comma separated — tools, methods and crafts you use day to day.">
+                        <input id="reg-skills" placeholder="Figma, Design Systems, Prototyping" value={regForm.skills} onChange={(e) => setReg('skills', e.target.value)} />
                       </Field>
                       <Field label="Experience (years)" htmlFor="reg-exp-designer" error={errors.experienceYears}>
-                        <input id="reg-exp-designer" type="number" min="0" max="60" placeholder="e.g. 2" value={regForm.experienceYears} onChange={(e) => setReg('experienceYears', e.target.value)} />
+                        <input id="reg-exp-designer" type="number" min="0" max="60" placeholder="3" value={regForm.experienceYears} onChange={(e) => setReg('experienceYears', e.target.value)} />
                       </Field>
                     </div>
-                    <Field label="Portfolio link" htmlFor="reg-url" error={errors.portfolioUrl} hint="Optional — Behance, Dribbble, Notion or your own site">
-                      <input id="reg-url" placeholder="https://" value={regForm.portfolioUrl} onChange={(e) => setReg('portfolioUrl', e.target.value)} />
+                    <Field label="Portfolio link" htmlFor="reg-url" error={errors.portfolioUrl} hint="Optional — Behance, Dribbble, Notion or your own site.">
+                      <input id="reg-url" placeholder="https://ananya.design" value={regForm.portfolioUrl} onChange={(e) => setReg('portfolioUrl', e.target.value)} />
                     </Field>
                   </>
                 ) : (
                   <>
                     <div className="form-row">
                       <Field label="Company / practice" htmlFor="reg-company" error={errors.company}>
-                        <input id="reg-company" placeholder="e.g. Studio Aangan or Independent" value={regForm.company} onChange={(e) => setReg('company', e.target.value)} />
+                        <input id="reg-company" placeholder="Studio Aangan, Bengaluru" value={regForm.company} onChange={(e) => setReg('company', e.target.value)} />
                       </Field>
                       <Field label="Years of experience" htmlFor="reg-exp" error={errors.experienceYears} required>
-                        <input id="reg-exp" type="number" min="0" max="60" placeholder="e.g. 8" value={regForm.experienceYears} onChange={(e) => setReg('experienceYears', e.target.value)} />
+                        <input id="reg-exp" type="number" min="0" max="60" placeholder="7" value={regForm.experienceYears} onChange={(e) => setReg('experienceYears', e.target.value)} />
                       </Field>
                     </div>
                     <Field label="Areas of expertise" error={errors.expertise} hint="Pick every area you're comfortable reviewing." required>
@@ -322,14 +328,24 @@ export default function Login() {
                 )}
 
                 <Field label="Short bio" htmlFor="reg-bio" error={errors.bio} hint="Optional — a sentence or two about your practice and what you like to review.">
-                  <textarea id="reg-bio" rows="2" placeholder="Tell the community a little about your work…" value={regForm.bio} onChange={(e) => setReg('bio', e.target.value)} />
+                  <textarea
+                    id="reg-bio"
+                    rows="2"
+                    placeholder={
+                      regForm.role === 'designer'
+                        ? 'Interaction design student in Pune, turning messy public-service journeys into calm, obvious interfaces.'
+                        : 'Product design lead with 9 years across fintech and health. I help designers sharpen case-study narrative and research rigour.'
+                    }
+                    value={regForm.bio}
+                    onChange={(e) => setReg('bio', e.target.value)}
+                  />
                 </Field>
 
                 <button type="submit" className="btn btn-primary btn-block btn-lg" disabled={submitting}>
                   {submitting ? 'Creating account…' : regForm.role === 'designer' ? 'Create designer account' : 'Create mentor account'} {!submitting && <Icon name="arrowRight" size={17} />}
                 </button>
                 <p className="auth-legal">
-                  By joining you agree to give and receive feedback respectfully. This is a demo build for the Unified Mentor internship project.
+                  By joining, you agree to give and receive feedback respectfully. Demo build — no real payments or production data. Designed &amp; built by <strong>Suzal Grover</strong>.
                 </p>
               </form>
             )}

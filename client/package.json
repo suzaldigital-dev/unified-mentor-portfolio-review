@@ -2,6 +2,7 @@
   "name": "portfolio-review-client",
   "version": "1.0.0",
   "private": true,
+  "author": "Suzal Grover",
   "type": "module",
   "scripts": {
     "dev": "vite",

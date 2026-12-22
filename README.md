@@ -4,6 +4,8 @@ A full-stack internship project for **Unified Mentor**: designers and architects
 
 Built with **React 18 + Vite + React Router** on the front end and **Node.js + Express + built-in `node:sqlite`** on the back end. No native compilation or external database is required.
 
+> **Concept, interface & full-stack build by [Suzal Grover](https://github.com/suzaldigital-dev)**
+
 > **Live demo:** https://unified-mentor-portfolio-review.vercel.app
 > **Source:** https://github.com/suzaldigital-dev/unified-mentor-portfolio-review
 >
@@ -47,7 +49,7 @@ All demo passwords follow the pattern shown. Use the one-click demo buttons on t
 | Mentor | Ritu Kapoor (Brand) | `ritu@unifiedmentor.demo` | `Password123!` |
 | Mentor | Sameer Khan (UX Research) | `sameer@unifiedmentor.demo` | `Password123!` |
 | Mentor | Neha Joshi (Design Education) | `neha@unifiedmentor.demo` | `Password123!` |
-| Admin | Unified Mentor Admin | `admin@unifiedmentor.demo` | `Admin@12345` |
+| Admin | Suzal Grover (Platform Admin) | `admin@unifiedmentor.demo` | `Admin@12345` |
 
 ## Pages / modules
 

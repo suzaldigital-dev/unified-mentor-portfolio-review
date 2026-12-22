@@ -9,10 +9,25 @@ export function cx(...parts) {
 const ICONS = {
   logo: (
     <>
-      <rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="currentColor" stroke="none" />
-      <path d="M7 16.5V7.5h2.5l2.5 5 2.5-5H17v9h-2.2v-5.3L12.7 15h-1.4l-2.1-3.8v5.3z" fill="#FFF7EE" stroke="none" />
+      <rect x="2" y="2" width="20" height="20" rx="6.2" fill="currentColor" stroke="none" />
+      <path
+        d="M7.2 7.4v4.8a4.8 4.8 0 0 0 9.6 0V7.4"
+        fill="none"
+        stroke="var(--accent-ink, #080a0d)"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+      <circle cx="17.1" cy="7.2" r="1.35" fill="var(--accent-ink, #080a0d)" stroke="none" />
     </>
   ),
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4.2" />
+      <path d="M12 2.8v2.1M12 19.1v2.1M2.8 12h2.1M19.1 12h2.1M5.5 5.5l1.5 1.5M17 17l1.5 1.5M18.5 5.5 17 7M7 17l-1.5 1.5" />
+    </>
+  ),
+  moon: <path d="M20.2 14.6A8.4 8.4 0 0 1 9.4 3.8a8.5 8.5 0 1 0 10.8 10.8z" />,
+  arrowUp: <path d="M12 19V5m-6 6 6-6 6 6" />,
   dashboard: (
     <>
       <rect x="3" y="3" width="7.5" height="7.5" rx="1.8" />
@@ -163,14 +178,14 @@ export function Icon({ name, size = 20, className = '', strokeWidth = 1.8, fille
 
 /* ----------------------------- Avatar ----------------------------- */
 const AVATAR_PALETTES = [
-  ['#E2683C', '#B8431D'],
-  ['#2F7D6B', '#1F5A4C'],
-  ['#3F5FBF', '#2A4190'],
-  ['#B98B2E', '#8A6418'],
-  ['#7C5CBF', '#573D91'],
-  ['#B8546A', '#8A374B'],
-  ['#3D7A8A', '#285867'],
-  ['#5C8A66', '#3F6A4C'],
+  ['#3D5CFF', '#1B2FA8'],
+  ['#0F8E7A', '#07584C'],
+  ['#E05A2F', '#9C3011'],
+  ['#7A4DFF', '#4823B6'],
+  ['#B47B0A', '#73500A'],
+  ['#C24076', '#7D234A'],
+  ['#0E7EA8', '#07516B'],
+  ['#557F24', '#2F4C12'],
 ];
 
 function nameHash(str = '') {

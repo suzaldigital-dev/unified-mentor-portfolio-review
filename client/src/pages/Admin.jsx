@@ -235,7 +235,7 @@ function UsersPanel() {
       <div className="filter-bar panel compact">
         <div className="search-input">
           <Icon name="search" size={18} />
-          <input type="search" placeholder="Search name, email, role…" aria-label="Search users" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input type="search" placeholder="Search people by name, email, role…" aria-label="Search users" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <div className="filter-group">
           <label htmlFor="u-role">Role</label>
@@ -439,7 +439,7 @@ function PortfoliosPanel() {
       <div className="filter-bar panel compact">
         <div className="search-input">
           <Icon name="search" size={18} />
-          <input type="search" placeholder="Search projects or designers…" aria-label="Search portfolio projects" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input type="search" placeholder="Search projects, disciplines or designers…" aria-label="Search portfolio projects" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <div className="filter-group">
           <label htmlFor="p-cat">Category</label>
@@ -521,7 +521,7 @@ function PortfoliosPanel() {
             Flagging immediately hides <strong>{flagging?.title}</strong> from public portfolios and notifies the designer via the flag note shown on their project.
           </p>
           <Field label="Reason for flagging" htmlFor="flag-reason" hint="Visible to the designer on their portfolio page.">
-            <textarea id="flag-reason" rows="3" value={flagReason} onChange={(e) => setFlagReason(e.target.value)} placeholder="e.g. Contains contact details or work that isn't the designer's own." />
+            <textarea id="flag-reason" rows="3" value={flagReason} onChange={(e) => setFlagReason(e.target.value)} placeholder="Describe the concern: shared contact details, work that isn't the designer's own, misleading credits…" />
           </Field>
         </form>
       </Modal>
